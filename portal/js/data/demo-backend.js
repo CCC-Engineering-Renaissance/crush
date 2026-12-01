@@ -250,6 +250,17 @@ export function createDemoBackend() {
       emit('tasks');
       return key;
     },
+    async importTasks(spaceId, list, me) {
+      await wait(300);
+      const ids = {}, now = new Date();
+      [...list.filter((t) => !t.parentKey), ...list.filter((t) => t.parentKey)].forEach(({ key, parentKey, ...data }) => {
+        const id = uid('tk');
+        ids[key] = id;
+        put('tasks', id, { ...data, parentId: parentKey ? ids[parentKey] : (data.parentId || null), spaceId, createdBy: me.uid, createdAt: now, updatedAt: now });
+      });
+      emit('tasks');
+      return list.length;
+    },
     async deleteTask(task, { remove = [], detach = [] } = {}) {
       await wait();
       [task.id, ...remove].forEach((id) => { delete coll('tasks')[id]; });

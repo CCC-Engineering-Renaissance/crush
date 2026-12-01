@@ -227,6 +227,18 @@ test('subtasks sit under a main task on the same board, one level deep', async (
   await assertSucceeds(updateDoc(doc(as('mem'), 'spaces/open/tasks/schematic'), { parentId: null }));
 });
 
+test('a CSV import’s batches fit the rules: 5 main tasks, then 3 subtasks under them', async () => {
+  const db = as('mem');
+  const task = (title, parentId = null) => ({ spaceId: 'open', title, description: '', status: 'todo', assignees: [], due: null, priority: 'normal', labels: [], order: 1, completedAt: null, parentId, createdBy: 'mem', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const mains = [0, 1, 2, 3, 4].map(() => doc(collection(db, 'spaces/open/tasks')));
+  const first = writeBatch(db);
+  mains.forEach((r, i) => first.set(r, task('Main ' + i)));
+  await assertSucceeds(first.commit());
+  const second = writeBatch(db);
+  mains.slice(0, 3).forEach((r, i) => second.set(doc(collection(db, 'spaces/open/tasks')), task('Step ' + i, r.id)));
+  await assertSucceeds(second.commit());
+});
+
 test('Drive activity: people who can open the space read it, and nobody writes it from the portal', async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'driveActivity/open'), { folderId: 'F1', files: [], error: null });

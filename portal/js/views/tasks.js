@@ -6,6 +6,7 @@ import { isoDate, parseIsoDate, fmtShortDate, addDays, startOfDay, relTime } fro
 import { Markdown, plural } from '../lib/text.js';
 import { useTitle, SpaceIcon } from './common.js';
 import { NoAccess } from './spaces.js';
+import { openTaskImport } from './task-import.js';
 
 export const COLUMNS = [['todo', 'To do'], ['doing', 'In progress'], ['blocked', 'Blocked'], ['done', 'Done']];
 const PRIORITY = { high: 'High', normal: 'Normal', low: 'Low' };
@@ -130,6 +131,7 @@ export function Board({ spaceId }) {
         <div class="search" style="width:220px"><${Icon} name="search" /><input class="input" type="search" placeholder="Find a task" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
         <${Seg} label="Show" value=${mine ? 'mine' : 'all'} onChange=${(v) => setMine(v === 'mine')} options=${[['all', 'Everyone'], ['mine', 'Mine']]} />
         ${Object.keys(kids).length > 0 && html`<${Seg} label="Subtasks" value=${subCards ? 'cards' : 'inside'} onChange=${(v) => setSubCards(v === 'cards')} options=${[['inside', 'Inside their task'], ['cards', 'As cards']]} />`}
+        ${canEdit && html`<button class="btn" onClick=${() => openTaskImport({ space, tasks: tasks || [], members })}><${Icon} name="upload" />Import CSV</button>`}
       </div>
     </div>
     ${!tasks ? html`<${Loading} />` : html`<div class="board">

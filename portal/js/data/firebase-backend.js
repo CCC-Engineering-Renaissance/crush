@@ -345,6 +345,26 @@ export function createFirebaseBackend(config) {
       const r = await addDoc(taskCol(spaceId), { ...data, spaceId, createdBy: me.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       return r.id;
     },
+    // Many tasks at once, from a CSV (task-import.js). Main tasks go first, because the rules only accept a
+    // subtask whose main task already exists; parentKey points a subtask at a main task in the same import.
+    // Batches stay small: each new task costs the rules up to 4 lookups (you and the space), a subtask 6.
+    async importTasks(spaceId, list, me) {
+      const ids = {};
+      const write = async (rows, size) => {
+        for (let i = 0; i < rows.length; i += size) {
+          const batch = writeBatch(db);
+          rows.slice(i, i + size).forEach(({ key, parentKey, ...data }) => {
+            const r = doc(taskCol(spaceId));
+            ids[key] = r.id;
+            batch.set(r, { ...data, parentId: parentKey ? ids[parentKey] : (data.parentId || null), spaceId, createdBy: me.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          });
+          await batch.commit();
+        }
+      };
+      await write(list.filter((t) => !t.parentKey && !t.parentId), 5);
+      await write(list.filter((t) => t.parentKey || t.parentId), 3);
+      return list.length;
+    },
     // A main task goes with the subtasks listed in remove; those in detach stay as tasks of their own.
     async deleteTask(task, { remove = [], detach = [] } = {}) {
       const ref = (id) => doc(db, 'spaces', task.spaceId, 'tasks', id);
