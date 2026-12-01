@@ -214,7 +214,8 @@ server to keep running and it's free.
    the name people will @.
 2. **Bot:** click **Reset Token** and copy the token. Treat it like a password: anyone with it can act as
    the bot. Turn off **Public Bot**. Under **Privileged Gateway Intents**, turn on **Message Content
-   Intent**, so the bot can read posts that mention its role as well as the bot itself.
+   Intent**, so the bot can read posts that mention its role as well as the bot itself, and **Server
+   Members Intent**, so it can find members by their Discord username to DM them.
 3. **OAuth2 → URL Generator:** tick `bot`, then under **Bot Permissions** tick **View Channels**,
    **Read Message History**, **Add Reactions** and **Send Messages**. Open the URL it makes and add
    the bot to the club's server.
@@ -223,6 +224,10 @@ server to keep running and it's free.
    **Read Message History**, and sync the channels. The bot only sees channels it's allowed into.
 
 ### 8b. Set up the script (club Google account)
+
+If the Firebase project belongs to a personal account rather than the club account, first give the club
+account access to the database, as in step 10.1: **Cloud Datastore User** and **Service Usage Consumer**.
+Do the rest signed in as the club account, in a private window so Google doesn't pick another account.
 
 1. Open **script.google.com → New project** and name it `ER portal Discord bot`.
 2. Replace everything in **Code.gs** with `discord-bot/Code.gs` from this repository.
@@ -239,7 +244,7 @@ server to keep running and it's free.
 If the log says the Firestore API isn't turned on for this script's project, open **Project Settings
 → Google Cloud Platform (GCP) Project → Change project**, enter the **Project number** from
 **Firebase → Project settings**, click **Set project**, and run **setup** again. If it says the account
-can't reach the database, run the script as the Google account that owns the Firebase project.
+can't reach the database, the club account is missing the two roles above.
 
 ### 8c. Link Discord roles to subteams
 
