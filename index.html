@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Engineering Renaissance — Clovis Community College</title>
 <meta name="description" content="Engineering Renaissance is the student-run engineering club at Clovis Community College in Fresno, CA, and home of Crush Depth, the 2024 MATE ROV Pioneer Class world champions.">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1217" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://engineeringrenaissance.org/">
 <meta property="og:title" content="Engineering Renaissance — Clovis Community College">
@@ -42,8 +44,8 @@ function personFallback(img,txt){var p=img.parentElement;p.innerHTML='';var d=do
 
 :root{
   --ink:#111318;--text:#3B4250;--muted:#5C6472;--line:#E2E6EC;--line-2:#CFD6DF;
-  --bg:#FFFFFF;--bg-2:#F5F7FA;--dot:rgba(17,19,24,.11);
-  --deep:#273784;--deep-hi:#33459C;--deep-edge:#1B2766;
+  --bg:#FFFFFF;--bg-2:#F5F7FA;--card:#FFFFFF;--dot:rgba(17,19,24,.11);
+  --deep:#273784;--deep-hi:#33459C;--deep-edge:#1B2766;--deep-ink:#273784;
   --sky:#2CB5DE;--sky-ink:#11779E;--lime:#98C741;--lime-hi:#A9D457;--lime-ink:#4A7410;--teal:#55A8AA;--mist:#ABE1E0;--orange:#E8792B;
   --water-top:#1779B4;--water-mid:#1A62A8;--water-deep:#273784;
   --font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -64,7 +66,7 @@ p{text-wrap:pretty}
 :focus-visible{outline:2px solid var(--deep);outline-offset:3px;border-radius:6px}
 [tabindex="-1"]:focus{outline:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.skip-link{position:fixed;left:16px;top:-64px;z-index:100;padding:10px 16px;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none}
+.skip-link{position:fixed;left:16px;top:-64px;z-index:100;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
 .skip-link:focus-visible{top:12px}
 
 /* Layout */
@@ -86,18 +88,18 @@ p{text-wrap:pretty}
 .prose p{max-width:66ch}
 .prose p+p{margin-top:1em}
 .prose p:first-child{font-size:1.12rem;color:var(--ink)}
-.text-link{font-weight:600;color:var(--deep);text-decoration:underline;text-decoration-thickness:1px}
+.text-link{font-weight:600;color:var(--deep-ink);text-decoration:underline;text-decoration-thickness:1px}
 .text-link:hover{text-decoration-thickness:2px}
 
 /* Buttons: one pair (deep blue and white), plus lime on dark blue and pool water */
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:11px;border:1px solid var(--line-2);background:#fff;color:var(--ink);box-shadow:0 1px 0 var(--line-2);font-size:16px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s,transform .09s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:11px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--line-2);font-size:16px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s,transform .09s}
 .btn:hover{background:var(--bg-2)}
 .btn:active{transform:translateY(1px);box-shadow:none}
 .btn-primary{background:var(--deep);border-color:var(--deep-edge);color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.24),0 1px 2px rgba(17,19,24,.16)}
 .btn-primary:hover{background:var(--deep-hi)}
 .btn-primary:active{box-shadow:inset 0 -1px 0 rgba(0,0,0,.24)}
-.btn-lime{background:var(--lime);border-color:#7FA931;color:var(--ink);box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
+.btn-lime{background:var(--lime);border-color:#7FA931;color:#111318;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
 .btn-lime:hover{background:var(--lime-hi)}
 .btn-ghost{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;box-shadow:none}
 .btn-ghost:hover{background:rgba(255,255,255,.1);border-color:#fff}
@@ -120,9 +122,9 @@ p{text-wrap:pretty}
 .nav-links a[aria-current=page]{color:var(--ink);font-weight:600}
 .nav-links a[aria-current=page]::after{content:"";position:absolute;left:11px;right:11px;bottom:1px;height:2px;border-radius:1px;background:var(--sky)}
 .nav-links .btn{margin-left:10px}
-.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line-2);border-radius:10px;background:#fff;align-items:center;justify-content:center}
+.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line-2);border-radius:10px;background:var(--card);align-items:center;justify-content:center}
 .menu-btn svg{width:22px;height:22px}
-.mobile-menu{display:none;border-top:1px solid var(--line);padding:6px var(--pad) 18px;background:#fff}
+.mobile-menu{display:none;border-top:1px solid var(--line);padding:6px var(--pad) 18px;background:var(--card)}
 .mobile-menu.open{display:block}
 .mobile-menu a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid var(--line);font-size:17px;color:var(--text);text-decoration:none}
 .mobile-menu a[aria-current=page]{color:var(--ink);font-weight:700}
@@ -142,7 +144,7 @@ p{text-wrap:pretty}
 .ascii-art{position:relative;--art-stream:#B1BAC6;--art-light:#A2ACB9;--art-grey:#6F7988;--art-ink:#1B1F27;--art-green:#5B9220;--art-blue:#1387B0;--art-hot:#2CB5DE;--art-hot-2:#8CC03A;--art-name:#111318;--art-label:#5C6472;--art-line:#98A1AE}
 .ascii-art canvas{position:absolute;inset:0;width:100%;height:100%}
 .hero-art{margin-top:40px;height:clamp(300px,40vw,540px)}
-.motion-btn{position:absolute;right:0;bottom:0;z-index:2;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:999px;background:#fff;color:var(--muted);transition:color .15s,border-color .15s}
+.motion-btn{position:absolute;right:0;bottom:0;z-index:2;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--muted);transition:color .15s,border-color .15s}
 .motion-btn::after{content:"";position:absolute;inset:-5px}
 .motion-btn:hover{color:var(--ink);border-color:var(--muted)}
 .motion-btn svg{width:14px;height:14px}
@@ -189,7 +191,7 @@ p{text-wrap:pretty}
 .item{border-top:1px solid var(--line-2);padding-top:22px}
 .item p{margin-top:8px;font-size:16px}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px;list-style:none}
-.chip{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line-2);background:#fff;font-size:14px;font-weight:500;color:var(--text)}
+.chip{display:inline-flex;align-items:center;min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);font-size:14px;font-weight:500;color:var(--text)}
 
 /* Pool water: a deep gradient, two drifting layers of light (caustics.png) and lane ropes */
 .pool{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:linear-gradient(180deg,var(--water-top) 0%,var(--water-mid) 48%,var(--water-deep) 100%)}
@@ -213,12 +215,12 @@ p{text-wrap:pretty}
 .pool-title .h2{flex:1 1 auto}
 .pool-logo{flex:none;width:auto;height:clamp(96px,10vw,136px);margin-right:clamp(12px,3vw,44px);filter:drop-shadow(0 8px 18px rgba(9,30,66,.35))}
 @media (max-width:560px){.pool-title{flex-direction:column-reverse;align-items:flex-start;gap:18px}.pool-logo{height:88px}}
-.awards-card{background:#fff;color:var(--ink);border-radius:18px;padding:28px 30px;box-shadow:0 24px 60px rgba(9,30,66,.32),0 2px 6px rgba(9,30,66,.18)}
+.awards-card{background:var(--card);color:var(--ink);border-radius:18px;padding:28px 30px;box-shadow:0 24px 60px rgba(9,30,66,.32),0 2px 6px rgba(9,30,66,.18)}
 .awards-card h3{font-size:15px;font-weight:600;color:var(--muted)}
 .awards-card ol{list-style:none;margin-top:8px}
 .awards-card li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
 .awards-card li:last-child{border-bottom:0}
-.awards-card .yr{font-family:var(--num);font-weight:700;font-size:18px;color:var(--deep);font-variant-numeric:tabular-nums}
+.awards-card .yr{font-family:var(--num);font-weight:700;font-size:18px;color:var(--deep-ink);font-variant-numeric:tabular-nums}
 .awards-card span{font-size:16.5px;font-weight:550}
 
 /* Crush Depth page header on the water */
@@ -254,7 +256,7 @@ p{text-wrap:pretty}
 .proj-media .proj-b{position:relative;width:58%;margin-top:-20%;box-shadow:0 0 0 6px var(--bg),0 22px 44px rgba(17,19,24,.18)}
 .proj-team{box-shadow:0 1px 0 var(--line),0 16px 36px rgba(17,19,24,.1)}
 .signal-box{margin:64px 0 20px}
-.signal{display:block;width:100%;height:72px;color:var(--deep);clip-path:inset(0 100% 0 0);transition:clip-path 1.6s cubic-bezier(.3,.7,.2,1)}
+.signal{display:block;width:100%;height:72px;color:var(--deep-ink);clip-path:inset(0 100% 0 0);transition:clip-path 1.6s cubic-bezier(.3,.7,.2,1)}
 .signal.drawn{clip-path:inset(0 0 0 0)}
 .signal.instant{transition:none}
 .signal path{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
@@ -269,7 +271,7 @@ p{text-wrap:pretty}
 .stage::after{background:var(--sky);transform-origin:top;transform:scaleY(var(--fill,0))}
 .stage:last-child::before,.stage:last-child::after{display:none}
 .stage-num{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line-2);font-family:var(--num);font-weight:700;font-size:15px;color:var(--muted);transition:border-color .3s,color .3s,box-shadow .3s}
-.stage.on .stage-num{border-color:var(--sky);color:var(--deep);box-shadow:0 0 0 6px rgba(44,181,222,.16)}
+.stage.on .stage-num{border-color:var(--sky);color:var(--deep-ink);box-shadow:0 0 0 6px rgba(44,181,222,.16)}
 .stage .h3{font-size:22px;padding-top:7px}
 .stage>p{margin-top:8px;max-width:60ch}
 .jrow{display:flex;gap:14px;margin-top:24px}
@@ -302,7 +304,7 @@ p{text-wrap:pretty}
 /* Crush Depth: the 3D ROV, floating on the page. The poster shows while portal/js/rov-viewer.js loads three.js
    and the model (as the stage comes near the screen); then the live model takes its place. Behind both,
    portal/js/rov-waves.js draws rings of blue ASCII water spreading out from the ROV, fading out before the edges. */
-.rov-stage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;border-radius:20px}
+.rov-stage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;border-radius:20px;--wave-1:rgba(44,181,222,.32);--wave-2:rgba(44,181,222,.7);--wave-3:rgba(23,121,180,.92)}
 .rov-waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 71%);mask-image:radial-gradient(ellipse at center,#000 42%,transparent 71%)}
 .rov-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .6s}
 .rov-stage.live .rov-poster{opacity:0;pointer-events:none}
@@ -315,12 +317,12 @@ p{text-wrap:pretty}
 .rov-progress{position:absolute;left:50%;bottom:44px;width:min(320px,60%);height:6px;transform:translateX(-50%);border-radius:999px;background:rgba(17,19,24,.08);overflow:hidden;z-index:1}
 .rov-progress span{display:block;height:100%;width:0;background:var(--sky-ink);border-radius:inherit;transition:width .2s}
 .rov-hint{position:absolute;left:16px;bottom:16px;max-width:calc(100% - 260px);padding:6px 12px;border-radius:999px;font-size:13.5px;line-height:1.3;color:var(--text);background:rgba(245,247,250,.92);border:1px solid var(--line);pointer-events:none;transition:background .2s,color .2s;z-index:1}
-.rov-hint[data-flash]{background:var(--ink);border-color:var(--ink);color:#fff}
+.rov-hint[data-flash]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .rov-tools{position:absolute;right:14px;bottom:14px;display:flex;gap:8px;z-index:1}
-.rov-tool{min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.rov-tool{min-height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .rov-tool:hover{background:var(--bg-2)}
 .rov-tool:focus-visible{outline:3px solid var(--sky-ink);outline-offset:2px}
-.rov-error{position:absolute;left:50%;top:20px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;border:1px solid var(--line-2);background:#fff;color:var(--ink);font-size:14.5px;box-shadow:0 6px 18px rgba(17,19,24,.08);z-index:2}
+.rov-error{position:absolute;left:50%;top:20px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:14.5px;box-shadow:0 6px 18px rgba(17,19,24,.08);z-index:2}
 .rov-stage:fullscreen{border-radius:0;aspect-ratio:auto;background:var(--bg)}
 .rov-stage:fullscreen .rov-canvas{touch-action:none}
 @media (max-width:800px){.rov-stage{aspect-ratio:4/5;border-radius:16px}.rov-hint{max-width:calc(100% - 28px);bottom:62px}.rov-canvas:focus-visible{border-radius:16px}}
@@ -336,7 +338,7 @@ p{text-wrap:pretty}
 .carousel-slide{min-width:100%;overflow:hidden}
 .carousel-slide img{width:100%;height:100%;object-fit:cover}
 .carousel-btn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:1px solid var(--line-2);border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);display:grid;place-items:center;z-index:2;transition:background .15s}
-.carousel-btn:hover{background:#fff}
+.carousel-btn:hover{background:var(--card)}
 .carousel-btn svg{width:20px;height:20px}
 .carousel-btn.prev{left:12px}
 .carousel-btn.next{right:12px}
@@ -362,12 +364,12 @@ p{text-wrap:pretty}
 .join.has-steps{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}
 .join-steps{list-style:none;counter-reset:step;display:grid;gap:14px}
 .join-steps li{counter-increment:step;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:center;padding:18px 20px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);font-size:16px;line-height:1.5;color:rgba(255,255,255,.9)}
-.join-steps li::before{content:counter(step);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--lime);color:var(--ink);font-family:var(--num);font-weight:700;font-size:20px}
+.join-steps li::before{content:counter(step);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--lime);color:#111318;font-family:var(--num);font-weight:700;font-size:20px}
 .join-steps b{color:#fff;font-weight:650}
 
 /* Team */
 .subteams{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
-.subteam{border:1px solid var(--line);border-radius:16px;padding:24px;background:#fff;box-shadow:0 1px 0 var(--line)}
+.subteam{border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--card);box-shadow:0 1px 0 var(--line)}
 .subteam .h3{display:flex;align-items:center;gap:10px}
 .subteam .h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
 .subteam p{margin-top:8px;font-size:16px}
@@ -375,9 +377,9 @@ p{text-wrap:pretty}
 .people.lead{grid-template-columns:repeat(2,minmax(0,290px))}
 .person .photo{aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--bg-2);border:1px solid var(--line);margin-bottom:14px}
 .person .photo img{width:100%;height:100%;object-fit:cover}
-.person-initials{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:2.4rem;font-weight:700;color:var(--deep);background:repeating-linear-gradient(135deg,var(--bg-2) 0 10px,#EDF1F5 10px 20px)}
+.person-initials{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:2.4rem;font-weight:700;color:var(--deep-ink);background:repeating-linear-gradient(135deg,var(--bg-2) 0 10px,#EDF1F5 10px 20px)}
 .person b{display:block;font-size:17px;font-weight:650;color:var(--ink);line-height:1.3}
-.person .role{display:block;font-size:14.5px;font-weight:600;color:var(--deep);margin-top:2px}
+.person .role{display:block;font-size:14.5px;font-weight:600;color:var(--deep-ink);margin-top:2px}
 .person p{font-size:15px;margin-top:6px;line-height:1.55}
 .board+.board{margin-top:88px;padding-top:72px;border-top:1px solid var(--line)}
 /* ASCII art in the empty space beside each board's cards: the bull, Crush Depth and a gear. The script
@@ -393,7 +395,7 @@ p{text-wrap:pretty}
 .timeline .season-body{grid-area:body}
 /* Each year's competition logo: the same size and column on every row, centred on the row */
 .season-logo{grid-area:logo;width:128px;height:128px;object-fit:contain;align-self:center;justify-self:end}
-.timeline .year{font-family:var(--num);font-size:2.2rem;font-weight:700;line-height:1;color:var(--deep);font-variant-numeric:tabular-nums}
+.timeline .year{font-family:var(--num);font-size:2.2rem;font-weight:700;line-height:1;color:var(--deep-ink);font-variant-numeric:tabular-nums}
 .timeline p{margin-top:8px;max-width:62ch}
 
 /* Sponsors */
@@ -401,13 +403,13 @@ p{text-wrap:pretty}
 .sponsor-tier h3{font-size:16px;font-weight:650;color:var(--text);display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .sponsor-tier h3::before,.tier h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
 .sponsor-logos{display:flex;flex-wrap:wrap;gap:16px}
-.sponsor{min-width:220px;padding:24px 28px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:12px}
+.sponsor{min-width:220px;padding:24px 28px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:12px}
 .sponsor .logo{height:64px;display:flex;align-items:center;justify-content:center}
 .sponsor img{max-height:64px;max-width:180px;object-fit:contain}
 .sponsor span{font-size:14.5px;font-weight:500;text-align:center}
 .sponsor .logo-text{font-family:var(--num);font-size:20px;font-weight:700;color:var(--ink)}
 .tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.tier{border:1px solid var(--line);border-radius:16px;background:#fff;padding:26px 24px;box-shadow:0 1px 0 var(--line)}
+.tier{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:26px 24px;box-shadow:0 1px 0 var(--line)}
 .tier h3{font-size:16px;font-weight:650;display:flex;align-items:center;gap:10px}
 .tier .price{font-family:var(--num);font-size:2.2rem;font-weight:700;color:var(--ink);margin:12px 0 16px;font-variant-numeric:tabular-nums}
 .tier ul{list-style:none}
@@ -423,7 +425,7 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
 .footer-grid li+li{margin-top:8px}
 .footer-grid a{font-size:15px;color:var(--text);text-decoration:none}
 .footer-grid a:hover{color:var(--ink);text-decoration:underline}
-.footer-email{font-family:var(--mono);font-size:14px!important;color:var(--deep)!important;overflow-wrap:anywhere}
+.footer-email{font-family:var(--mono);font-size:14px!important;color:var(--deep-ink)!important;overflow-wrap:anywhere}
 .footer-grid .footer-legal{margin-top:14px;max-width:30em;font-size:13.5px;line-height:1.55;color:var(--muted)}
 .footer-bottom{border-top:1px solid var(--line);padding-top:20px;font-size:14px;color:var(--muted)}
 
@@ -467,6 +469,47 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
   .motion-btn{display:none}
+}
+
+/* Dark mode follows the visitor's system setting. Night water rather than black: blue-grey surfaces that
+   step lighter as they come forward (page, alternate bands, cards), the brand blues and lime lifted until
+   they read on dark, and no glows. Photos, the pool bands and the join panel keep their own colours. */
+@media (prefers-color-scheme:dark){
+:root{--ink:#F1F3F6;--text:#B9C1CC;--muted:#949EAB;--line:#262D37;--line-2:#363F4C;--bg:#0F1217;--bg-2:#141920;--card:#181D25;--dot:rgba(255,255,255,.075);
+  --deep:#4A5FC9;--deep-hi:#5A6ED6;--deep-edge:#3A4DB0;--deep-ink:#A3B2F7;--sky-ink:#6CD0EE;--lime-ink:#A9D66A;
+  --water-top:#0D4266;--water-mid:#0E365E;--water-deep:#151F55;color-scheme:dark}
+::selection{background:rgba(44,181,222,.34)}
+:focus-visible{outline-color:#93A3F2}
+.nav{background:rgba(15,18,23,.94)}
+.btn-primary{box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.btn-primary:active{box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.btn-primary small{opacity:.9}
+/* The pool at night: deeper water, quieter light, lane ropes off-white */
+.pool-light::before{opacity:.26}
+.pool-light::after{opacity:.16}
+.reel figure::after{opacity:.12}
+.lane{background:repeating-linear-gradient(90deg,var(--sky) 0 22px,#C3CEDB 22px 30px,var(--deep) 30px 52px,#C3CEDB 52px 60px)}
+.pool .motion-btn{background:rgba(6,14,36,.5)}
+.crush-art::before{background:radial-gradient(closest-side,rgba(3,9,28,.5),rgba(3,9,28,.2) 60%,transparent)}
+.awards-card{box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.join{background-color:#202C72}
+.build figcaption{background:rgba(20,25,32,.92);box-shadow:none}
+.rov-stage{--wave-1:rgba(44,181,222,.24);--wave-2:rgba(78,196,234,.55);--wave-3:rgba(156,224,246,.85)}
+.rov-hint{background:rgba(20,25,32,.9)}
+.rov-progress{background:rgba(255,255,255,.1)}
+.carousel-btn{background:rgba(24,29,37,.92)}
+.carousel-btn:hover{background:#222833}
+.person-initials{background:repeating-linear-gradient(135deg,var(--bg-2) 0 10px,#1A2029 10px 20px)}
+/* The bull drawn in light lines, like the portal's dark sign-in screen (the Crush Depth art keeps its own) */
+.ascii-art:not(.crush-art){--art-stream:#3E4755;--art-light:#5E6876;--art-grey:#8D97A5;--art-ink:#E4E8EE;--art-green:#98C741;--art-blue:#2CB5DE;--art-hot:#2CB5DE;--art-hot-2:#98C741;--art-name:#F1F3F6;--art-label:#949EAB;--art-line:#4B5462}
+/* Sponsor logos are made for white. The strip shows them as quiet light silhouettes, in full colour on a
+   light plate when pointed at; the sponsors page keeps every logo in colour on a light plate. */
+.strip li{padding:6px 10px;border-radius:10px;transition:background-color .2s}
+.strip img{filter:brightness(0) invert(1);opacity:.6}
+.strip li:hover{background:#EEF1F5}
+.strip li:hover img{filter:none;opacity:1}
+.sponsor .logo{align-self:stretch;height:84px;padding:10px 18px;border-radius:10px;background:#EEF1F5}
+.sponsor .logo-text{color:#111318}
 }
 </style>
 </head>

@@ -10,12 +10,13 @@
 // pause button leave a still frame.
 
 const RAMP = ' .:-~=+*#';
-// Three brightnesses, so each row is three fillText calls rather than one per character
-// in the club's blues: sky (#2CB5DE) for the swell, the deeper water blue (#1779B4) for the crests
+// Three brightnesses, so each row is three fillText calls rather than one per character.
+// The colours come from --wave-1/2/3 on the stage (index.html), so dark mode can light the crests instead of
+// darkening them; these are the light-mode blues: sky (#2CB5DE) for the swell, deeper water blue for the crests.
 const TIERS = [
-  { from: 1, fill: 'rgba(44,181,222,.32)' },
-  { from: 4, fill: 'rgba(44,181,222,.7)' },
-  { from: 6, fill: 'rgba(23,121,180,.92)' },
+  { from: 1, prop: '--wave-1', fill: 'rgba(44,181,222,.32)' },
+  { from: 4, prop: '--wave-2', fill: 'rgba(44,181,222,.7)' },
+  { from: 6, prop: '--wave-3', fill: 'rgba(23,121,180,.92)' },
 ];
 const TAU = Math.PI * 2;
 const RINGS = 4.2;      // rings per unit of radius (half the stage's short side)
@@ -37,6 +38,18 @@ export function startRovWaves(stage) {
   let cx = 0.5, cy = 0.5, tx = 0.5, ty = 0.5;   // ring centre, as a share of the stage, and where it's heading
   let calm = CALM, toCalm = CALM;
   let phase = 0, energy = 0, t = 0, last = 0, raf = 0, onScreen = false, stopped = false;
+  let fills = TIERS.map((tier) => tier.fill);
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function readFills() {
+    const cs = getComputedStyle(stage);
+    fills = TIERS.map((tier) => cs.getPropertyValue(tier.prop).trim() || tier.fill);
+  }
+  function onScheme() {
+    readFills();
+    if (w) draw();
+    wake();
+  }
 
   function resize() {
     const r = stage.getBoundingClientRect();
@@ -52,6 +65,7 @@ export function startRovWaves(stage) {
     cw = ctx.measureText('0').width || size * 0.6;
     lh = Math.round(size * 1.18);
     cols = Math.ceil(w / cw); rows = Math.ceil(h / lh);
+    readFills();
     return true;
   }
 
@@ -82,7 +96,7 @@ export function startRovWaves(stage) {
         for (let n = 0; n < 3; n++) lines[n][i] = n === tier ? RAMP[k] : ' ';
       }
       for (let n = 0; n < 3; n++) {
-        ctx.fillStyle = TIERS[n].fill;
+        ctx.fillStyle = fills[n];
         ctx.fillText(lines[n].join(''), 0, j * lh);
       }
     }
@@ -124,6 +138,7 @@ export function startRovWaves(stage) {
   const mo = new MutationObserver(wake);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   reduce.addEventListener?.('change', wake);
+  dark.addEventListener?.('change', onScheme);
   document.addEventListener('visibilitychange', wake);
 
   // Draw with the site's mono face once it's ready, so the columns line up
@@ -141,6 +156,7 @@ export function startRovWaves(stage) {
       cancelAnimationFrame(raf);
       io.disconnect(); ro.disconnect(); mo.disconnect();
       reduce.removeEventListener?.('change', wake);
+      dark.removeEventListener?.('change', onScheme);
       document.removeEventListener('visibilitychange', wake);
       stage.removeEventListener('rov-view', onView);
       canvas.remove();

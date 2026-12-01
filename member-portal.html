@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Engineering Renaissance Portal</title>
 <meta name="description" content="The Engineering Renaissance Portal is the members-only web app of Engineering Renaissance, the student engineering club at Clovis Community College.">
 <link rel="icon" href="favicon.png">
@@ -24,6 +25,12 @@ a{color:var(--deep)}
 a:focus-visible{outline:2px solid var(--deep);outline-offset:3px;border-radius:2px}
 .lede{color:var(--ink);font-size:19px}
 .open{display:inline-block;margin-top:6px;padding:10px 18px;border-radius:8px;background:var(--deep);color:#fff;font-weight:600;text-decoration:none}
+/* Dark mode follows the system setting, in the same colours as the home page */
+@media (prefers-color-scheme:dark){
+:root{--ink:#F1F3F6;--text:#B9C1CC;--muted:#949EAB;--line:#262D37;--deep:#A3B2F7;color-scheme:dark}
+body{background:#0F1217}
+.open{background:#4A5FC9}
+}
 </style>
 </head>
 <body>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Privacy policy · Engineering Renaissance</title>
 <meta name="description" content="What the Engineering Renaissance member portal stores and how it's used.">
 <link rel="icon" href="favicon.png">
@@ -23,6 +24,11 @@ li{margin-bottom:6px}
 a{color:var(--deep)}
 a:focus-visible{outline:2px solid var(--deep);outline-offset:3px;border-radius:2px}
 .updated{color:var(--muted);margin-bottom:32px}
+/* Dark mode follows the system setting, in the same colours as the home page */
+@media (prefers-color-scheme:dark){
+:root{--ink:#F1F3F6;--text:#B9C1CC;--muted:#949EAB;--line:#262D37;--deep:#A3B2F7;color-scheme:dark}
+body{background:#0F1217}
+}
 </style>
 </head>
 <body>

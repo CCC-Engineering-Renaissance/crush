@@ -639,7 +639,10 @@ export function createAsciiArt(box, canvas, scene) {
     pendingResize = requestAnimationFrame(() => { resize(); sync(); });
   });
   const io = new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; sync(); });
-  const mo = new MutationObserver(() => { if (!st.ready) return; readColors(); buildLayer(); draw(); });
+  // Recolour when the theme changes: the portal's theme setting (data-theme) or the system's light/dark mode
+  const recolour = () => { if (!st.ready) return; readColors(); buildLayer(); draw(); };
+  const mo = new MutationObserver(recolour);
+  const schemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   const onVisibility = () => sync();
   const onMotion = () => sync();
 
@@ -655,6 +658,7 @@ export function createAsciiArt(box, canvas, scene) {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     document.addEventListener('visibilitychange', onVisibility);
     if (reduceQuery && reduceQuery.addEventListener) reduceQuery.addEventListener('change', onMotion);
+    if (schemeQuery && schemeQuery.addEventListener) schemeQuery.addEventListener('change', recolour);
     box.addEventListener('pointermove', onPointerMove, { passive: true });
     box.addEventListener('pointerdown', onPointerDown, { passive: true });
     box.addEventListener('pointerleave', onPointerLeave, { passive: true });
@@ -671,6 +675,7 @@ export function createAsciiArt(box, canvas, scene) {
       ro.disconnect(); io.disconnect(); mo.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       if (reduceQuery && reduceQuery.removeEventListener) reduceQuery.removeEventListener('change', onMotion);
+      if (schemeQuery && schemeQuery.removeEventListener) schemeQuery.removeEventListener('change', recolour);
       box.removeEventListener('pointermove', onPointerMove);
       box.removeEventListener('pointerdown', onPointerDown);
       box.removeEventListener('pointerleave', onPointerLeave);
