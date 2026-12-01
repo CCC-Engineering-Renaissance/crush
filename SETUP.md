@@ -222,6 +222,16 @@ server to keep running and it's free.
 4. Your MATE channels are private, so let the bot into them: right-click the category →
    **Edit Category → Permissions → Add members or roles → ER Portal**, allow **View Channel** and
    **Read Message History**, and sync the channels. The bot only sees channels it's allowed into.
+5. **Give the bot a relay.** Discord turns away most requests that come straight from Google Apps Script
+   (403, "internal network error", code 40333), so the bot talks to Discord through a tiny Cloudflare
+   Worker, `discord-relay/worker.js`. It's free, keeps nothing, and only works with the key you give it.
+   1. Make a key: in Terminal, `openssl rand -hex 24 | tr -d '\n' | pbcopy`. It's on your clipboard for the next steps.
+   2. Sign in at **dash.cloudflare.com** (a free account on the club Google account is fine), then
+      **Workers & Pages → Create → Create Worker**. Name it `er-discord-relay` and click **Deploy**.
+   3. Click **Edit code**, replace everything with `discord-relay/worker.js`, and click **Deploy**.
+   4. In the Worker's **Settings → Variables and Secrets → Add**: type **Secret** (not Text, which shows the
+      key to anyone who opens the Worker), name `RELAY_KEY`, and paste the key as the value. Click **Deploy**.
+   5. Copy the Worker's address from its overview page, like `https://er-discord-relay.yourname.workers.dev`.
 
 ### 8b. Set up the script (club Google account)
 
@@ -236,6 +246,8 @@ Do the rest signed in as the club account, in a private window so Google doesn't
 4. **Project Settings → Script properties → Add script property:**
    - `DISCORD_BOT_TOKEN`: the token from 8a.
    - `FIREBASE_PROJECT_ID`: the Project ID from **Firebase → Project settings**, like `er-portal-19d4a`.
+   - `DISCORD_RELAY_URL`: the relay's address from 8a.5.
+   - `DISCORD_RELAY_KEY`: the same key you gave the relay.
 5. In the editor, pick **setup** in the function menu and click **Run**. Google asks you to allow it:
    choose the club account → **Advanced → Go to ER portal Discord bot (unsafe) → Allow**. It says
    "unsafe" only because it's your own script that Google hasn't reviewed. The log lists the channels
@@ -409,6 +421,7 @@ Good to know:
 | A Google feature stops loading | Open the browser console. A "Content Security Policy" message names the blocked address; add it to the matching line at the top of `portal/index.html`. |
 | A Discord post that mentions the bot gets no ✅ | Check that the bot can see that channel (step 8a.4) and that the post mentions the bot itself, not just its name in text. The script's **Executions** page at script.google.com shows each run and any error. |
 | A member gets no DMs | Their **Profile → Discord username** must be their username, not their display name, and they must allow DMs from server members (in Discord: the server's name → **Privacy Settings → Direct Messages**). The script's **Executions** page says why each DM was skipped. If **checkSetup** says Discord won't let the bot look members up, turn on **Server Members Intent** (Discord developer portal → your app → **Bot**). |
+| The bot's log says code 40333 | Discord turned away a request from Google Apps Script. Set up the relay (step 8a.5) and add `DISCORD_RELAY_URL` and `DISCORD_RELAY_KEY` to the script properties. |
 | The bot replied that a role isn't linked | Link the role to a subteam (step 8c), then edit the Discord post. It goes up within 10 minutes. |
 | Everything says "Quota exceeded" | Over the free daily limit; it resets at midnight Pacific time. If it happens often, upgrade the Firebase project to the Blaze plan, where the same usage costs cents. |
 

@@ -63,7 +63,8 @@ function setup() {
 function checkSetup() {
   var cfg = config_();
   var ctx = context_(cfg);
-  var lines = ['Bot: @' + ctx.bot.name + ' in the "' + ctx.guild().name + '" server.'];
+  var lines = ['Bot: @' + ctx.bot.name + ' in the "' + ctx.guild().name + '" server'
+    + (cfg.relayUrl ? ', through the relay at ' + cfg.relayUrl.replace(/^https:\/\//, '') + '.' : '.')];
   var teams;
   try { teams = ctx.teams(); } catch (e) { throw new Error(firestoreHelp_(e, cfg)); }
   lines.push('Portal: ' + teams.subteams.length + ' subteams and ' + teams.subsidiaries.length + ' subsidiaries in Firebase project ' + cfg.project + '.');
@@ -147,7 +148,7 @@ function run_(opts) {
 
   var requests = work.map(function (w) {
     var query = w.full ? 'limit=' + SCAN : 'after=' + w.st.last + '&limit=100';
-    return Object.assign({ url: API + '/channels/' + w.ch.id + '/messages?' + query }, discordRequest_(cfg, 'get'));
+    return Object.assign({ url: discordBase_(cfg) + '/channels/' + w.ch.id + '/messages?' + query }, discordRequest_(cfg, 'get'));
   });
   var responses = UrlFetchApp.fetchAll(requests);
   work.forEach(function (w, i) {
@@ -396,12 +397,16 @@ function avatarUrl_(user, member, guildId) {
 
 // ───────── Discord ─────────
 
-// Discord wants bots to say who they are. Without this, Apps Script's own user agent (which starts like a web
-// browser's) gets some requests turned away with 403 "internal network error" (code 40333).
-var USER_AGENT = 'DiscordBot (https://engineeringrenaissance.org, 1.0)';
+// Discord turns away most requests that come straight from Apps Script (403 "internal network error", code
+// 40333), because Apps Script always sends a browser-like user agent. With DISCORD_RELAY_URL set, requests go
+// through the club's relay (discord-relay/worker.js), which passes them on as a bot; the relay key proves
+// they're from this script.
+function discordBase_(cfg) { return cfg.relayUrl ? cfg.relayUrl + '/api/v10' : API; }
 
 function discordRequest_(cfg, method, body) {
-  var req = { method: method, headers: { Authorization: 'Bot ' + cfg.token, 'User-Agent': USER_AGENT }, muteHttpExceptions: true };
+  var headers = { Authorization: 'Bot ' + cfg.token };
+  if (cfg.relayUrl) headers['X-Relay-Key'] = cfg.relayKey;
+  var req = { method: method, headers: headers, muteHttpExceptions: true };
   if (body !== undefined) { req.contentType = 'application/json'; req.payload = JSON.stringify(body); }
   return req;
 }
@@ -409,7 +414,7 @@ function discordRequest_(cfg, method, body) {
 function discord_(cfg, method, path, body) {
   var what = 'Discord ' + method.toUpperCase() + ' ' + path.split('?')[0];
   for (var attempt = 0; ; attempt++) {
-    try { return parse_(UrlFetchApp.fetch(API + path, discordRequest_(cfg, method, body)), what); }
+    try { return parse_(UrlFetchApp.fetch(discordBase_(cfg) + path, discordRequest_(cfg, method, body)), what); }
     catch (e) {
       // A short rate limit (common on reactions) is worth one wait; anything longer waits for the next run.
       if (e.rateLimited && attempt === 0 && e.retryAfter <= 2) { Utilities.sleep(Math.ceil(e.retryAfter * 1000) + 50); continue; }
@@ -756,10 +761,14 @@ function config_() {
   var p = PropertiesService.getScriptProperties();
   var token = (p.getProperty('DISCORD_BOT_TOKEN') || '').trim();
   var project = (p.getProperty('FIREBASE_PROJECT_ID') || '').trim();
+  var relayUrl = (p.getProperty('DISCORD_RELAY_URL') || '').trim().replace(/\/+$/, '');
+  var relayKey = (p.getProperty('DISCORD_RELAY_KEY') || '').trim();
   if (!token) throw new Error('Add DISCORD_BOT_TOKEN under Project Settings → Script properties.');
   if (!project) throw new Error('Add FIREBASE_PROJECT_ID under Project Settings → Script properties.');
+  if (relayUrl && !/^https:\/\/[^\s/]+$/.test(relayUrl)) throw new Error('DISCORD_RELAY_URL should be the relay’s address on its own, like https://er-discord-relay.yourname.workers.dev');
+  if (relayUrl && !relayKey) throw new Error('Add DISCORD_RELAY_KEY under Script properties: the same key as the relay’s RELAY_KEY secret.');
   return {
-    token: token, project: project,
+    token: token, project: project, relayUrl: relayUrl, relayKey: relayKey,
     guildId: (p.getProperty('DISCORD_GUILD_ID') || '').trim(),
     channels: list_(p.getProperty('DISCORD_CHANNELS')),
     posterRoles: list_(p.getProperty('POSTER_ROLES')),
@@ -777,6 +786,13 @@ function parse_(res, what) {
     var err = new Error(what + ' was rate limited by Discord');
     err.rateLimited = true; err.status = 429; err.retryAfter = Number(info.retry_after) || 5;
     throw err;
+  }
+  if (code === 403 && /"code":\s*40333/.test(text)) {
+    var blocked = new Error(what + ' was turned away by Discord before it was read (403, code 40333). Discord blocks most requests '
+      + 'that come straight from Google Apps Script, so the bot talks to Discord through a small relay: set it up (SETUP.md, step 8a.5), '
+      + 'then add DISCORD_RELAY_URL and DISCORD_RELAY_KEY under Project Settings → Script properties.');
+    blocked.status = 403;
+    throw blocked;
   }
   if (code >= 400) {
     var e2 = new Error(what + ' failed (' + code + '): ' + text.slice(0, 300));

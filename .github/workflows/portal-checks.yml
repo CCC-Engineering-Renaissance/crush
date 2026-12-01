@@ -1,13 +1,13 @@
-# Runs the member portal's security-rule tests and the Discord bot's, calendar feed's and Drive activity
-# script's tests whenever any of them changes.
+# Runs the member portal's security-rule tests and the Discord bot's, Discord relay's, calendar feed's and
+# Drive activity script's tests whenever any of them changes.
 # Results show in the repository's Actions tab. Nothing here deploys anything.
 name: Portal checks
 
 on:
   push:
-    paths: ['firebase/**', 'discord-bot/**', 'calendar-feed/**', 'drive-activity/**', '.github/workflows/portal-checks.yml']
+    paths: ['firebase/**', 'discord-bot/**', 'discord-relay/**', 'calendar-feed/**', 'drive-activity/**', '.github/workflows/portal-checks.yml']
   pull_request:
-    paths: ['firebase/**', 'discord-bot/**', 'calendar-feed/**', 'drive-activity/**']
+    paths: ['firebase/**', 'discord-bot/**', 'discord-relay/**', 'calendar-feed/**', 'drive-activity/**']
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - run: npm test
 
   discord-bot:
-    name: Discord bot, calendar feed and Drive activity
+    name: Discord bot and relay, calendar feed and Drive activity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -41,5 +41,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --test discord-bot/bot.test.mjs
+      - run: node --test discord-relay/relay.test.mjs
       - run: node --test calendar-feed/feed.test.mjs
       - run: node --test drive-activity/activity.test.mjs

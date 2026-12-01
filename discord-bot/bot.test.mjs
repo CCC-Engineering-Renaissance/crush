@@ -86,11 +86,16 @@ function newWorld() {
 
 const res = (code, body) => ({ getResponseCode: () => code, getContentText: () => (body === undefined ? '' : JSON.stringify(body)) });
 
+const RELAY = 'er-discord-relay.example.workers.dev';
+
 function handle(url, req) {
   const method = (req.method || 'get').toLowerCase();
   world.calls.push(`${method} ${url}`);
   const u = new URL(url);
-  if (u.host === 'discord.com') {
+  if (u.host === 'discord.com' || u.host === RELAY) {
+    // Straight from Apps Script, Discord may turn the request away; through the relay, it needs the relay key
+    if (u.host === RELAY) assert.equal(req.headers['X-Relay-Key'], world.props.DISCORD_RELAY_KEY);
+    else if (world.blockDirect) return res(403, { message: 'internal network error', code: 40333 });
     assert.equal(req.headers.Authorization, 'Bot token');
     const path = u.pathname.replace('/api/v10', '');
     if (path === '/users/@me') return res(200, { id: N.BOT, username: 'ER Portal' });
@@ -225,6 +230,22 @@ test('setup checks everything and starts the one-minute check; older posts are l
   assert.equal(world.triggers.length, 1);
   bot.run_({ recheck: false });
   assert.deepEqual(Object.keys(world.announcements), []);
+});
+
+test('Discord’s block on Apps Script points to the relay; with the relay set, everything goes through it', () => {
+  world.blockDirect = true;
+  assert.throws(() => bot.setup(), /code 40333.*DISCORD_RELAY_URL and DISCORD_RELAY_KEY/s);
+  world.props.DISCORD_RELAY_URL = 'https://' + RELAY + '/';
+  assert.throws(() => bot.setup(), /DISCORD_RELAY_KEY/);
+  world.props.DISCORD_RELAY_KEY = 'relay-key';
+  world.calls = [];
+  bot.setup();
+  const m = post('C1', 'U_LEAD', '<@BOT> <@&R_CHASSIS> Pool test moved to 10 AM');
+  bot.run_({ recheck: false });
+  assert.ok(doc(m), 'announcement created');
+  const toDiscord = world.calls.filter((c) => /discord\.com|workers\.dev/.test(c));
+  assert.ok(toDiscord.length > 3);
+  assert.ok(toDiscord.every((c) => c.includes(RELAY + '/api/v10/')), toDiscord.join('\n'));
 });
 
 test('an officer’s post for a subteam role lands in the portal, with a ✅', () => {
