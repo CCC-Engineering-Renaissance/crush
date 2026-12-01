@@ -425,6 +425,9 @@ p { text-wrap: pretty; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--primary); flex: none; }
 .form-error { color: var(--bad); font-size: 13.5px; font-weight: 600; }
+/* Small headings that split a long form into parts, like Profile and Access in Admin → Members */
+.form-section { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--text); }
+.form-grid + .form-section, .form-error + .form-section { margin-top: 22px; }
 @media (max-width: 900px) { .input, .select, .textarea { font-size: 16px; } }
 
 .search { position: relative; }

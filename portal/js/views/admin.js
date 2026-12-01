@@ -146,10 +146,11 @@ function MembersAdmin() {
         <option value="active">Active</option><option value="inactive">Inactive (alumni)</option><option value="denied">Not approved</option><option value="pending">Waiting</option><option value="all">Everyone</option></select>
     </div>
     ${res.loading && !res.data ? html`<${Loading} />` : html`<div class="table-wrap"><table class="table">
-      <thead><tr><th>Member</th><th>Role</th><th>Title</th><th>Subteams</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th>Member</th><th>Role</th><th>Title</th><th>Discord</th><th>Subteams</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((m) => html`<tr key=${m.uid}>
         <td><div class="row" style="gap:10px"><${Avatar} person=${m} size=${28} /><div><a href=${href('/members/' + m.uid)} style="color:var(--text);font-weight:600">${m.name}</a><div class="tiny muted">${m.email}</div></div></div></td>
         <td>${ROLE[m.role]}</td><td>${m.title || html`<span class="muted">None</span>`}</td>
+        <td>${m.discord ? `@${m.discord}` : html`<span class="muted">Not added</span>`}</td>
         <td><div class="chips">${(m.subteams || []).map((id) => subteamById(id) && html`<${Chip} key=${id} color=${seriesColor(subteamById(id).color)}>${subteamLabel(id)}</${Chip}>`)}</div></td>
         <td>${STATUS[m.status] || m.status}</td>
         <td><button class="btn btn-sm" onClick=${() => openMemberManager(m)}>Manage</button></td>
@@ -161,7 +162,9 @@ function MembersAdmin() {
 export function openMemberManager(m, opts = {}) { openModal((close) => html`<${MemberManager} m=${m} close=${close} ...${opts} />`); }
 function MemberManager({ m, close, approving }) {
   const { api, profile, spaces, subsidiaries } = useStore((s) => ({ api: s.api, profile: s.profile, spaces: s.spaces, subsidiaries: s.subsidiaries }));
-  const [f, setF] = useState({ role: m.role || 'member', status: approving ? 'active' : m.status, title: m.title || '', subteams: (m.subteams || []).filter((id) => subteamById(id)) });
+  const [f, setF] = useState({ role: m.role || 'member', status: approving ? 'active' : m.status, title: m.title || '', subteams: (m.subteams || []).filter((id) => subteamById(id)),
+    name: m.name || '', pronouns: m.pronouns || '', major: m.major || '', discord: m.discord || '' });
+  const [err, setErr] = useState('');
   // Private spaces they can open. When approving, suggest the ones tied to the subteams they picked.
   const privateSpaces = spaces.filter((sp) => sp.private);
   const [open, setOpen] = useState(() => {
@@ -173,15 +176,27 @@ function MemberManager({ m, close, approving }) {
   const [busy, setBusy] = useState(false);
   const self = m.uid === profile.uid;
   const save = async () => {
+    // Profile details the member normally fills in themselves, cleaned up the same way as on their Profile page
+    const details = {
+      name: f.name.trim().slice(0, 80), pronouns: f.pronouns.trim().slice(0, 30), major: f.major.trim().slice(0, 80),
+      discord: f.discord.trim().replace(/^@+/, '').slice(0, 40),
+    };
+    if (!details.name) { setErr('Add their name.'); return; }
+    const changed = Object.keys(details).filter((k) => (m[k] || '') !== details[k]);
     if (self && (f.role !== 'admin' || f.status !== 'active') && !(await confirmDialog({ title: 'Remove your own admin access?', body: 'You won’t be able to undo this yourself. Another admin would have to restore it.', confirmLabel: 'Yes, change it', danger: true }))) return;
-    setBusy(true);
+    setBusy(true); setErr('');
     try {
       const spacesNow = [...open];
-      await api.adminUpdateUser(m.uid, { role: f.role, status: f.status, title: f.title.trim().slice(0, 80), subteams: f.subteams, spaces: spacesNow });
+      const patch = { role: f.role, status: f.status, title: f.title.trim().slice(0, 80), subteams: f.subteams, spaces: spacesNow };
+      changed.forEach((k) => { patch[k] = details[k]; });
+      await api.adminUpdateUser(m.uid, patch);
       const before = new Set(m.spaces || []);
       const added = spacesNow.filter((id) => !before.has(id)).length, removed = [...before].filter((id) => !open.has(id)).length;
       const spaceNote = added || removed ? `; private spaces: ${added} added, ${removed} removed` : '';
-      const what = approving ? `Approved ${m.name} as ${ROLE[f.role].toLowerCase()}${spaceNote}` : `Updated ${m.name}: ${ROLE[f.role]}, ${STATUS[f.status] || f.status}${f.title ? `, ${f.title}` : ''}${spaceNote}`;
+      const labels = { name: 'name', pronouns: 'pronouns', major: 'major', discord: 'Discord username' };
+      const profileNote = changed.length ? `; changed their ${changed.map((k) => labels[k]).join(', ')}` : '';
+      const what = approving ? `Approved ${details.name} as ${ROLE[f.role].toLowerCase()}${spaceNote}${profileNote}`
+        : `Updated ${details.name}: ${ROLE[f.role]}, ${STATUS[f.status] || f.status}${f.title ? `, ${f.title}` : ''}${spaceNote}${profileNote}`;
       api.log(profile, approving ? 'member.approve' : 'member.update', what, { type: 'user', id: m.uid });
       setState({ membersCache: null }); bump();
       toast(approving ? `${m.name.split(' ')[0]} is in.` : 'Member saved.');
@@ -197,6 +212,16 @@ function MemberManager({ m, close, approving }) {
     footer=${html`${!approving && !self && html`<button class="btn btn-danger left" onClick=${remove}><${Icon} name="trash" />Delete account</button>`}
       <button class="btn" onClick=${close}>Cancel</button><button class="btn btn-primary" onClick=${save} disabled=${busy}>${approving ? 'Approve' : 'Save'}</button>`}>
     <div class="row" style="gap:12px;margin-bottom:16px"><${Avatar} person=${m} size=${44} /><div><b>${m.name}</b><div class="small muted">${m.email}</div></div></div>
+    <h3 class="form-section">Profile</h3>
+    <div class="form-grid">
+      <${Field} label="Name"><input class="input" value=${f.name} maxlength="80" required onInput=${(e) => { setF({ ...f, name: e.target.value }); setErr(''); }} /></${Field}>
+      <${Field} label="Pronouns"><input class="input" value=${f.pronouns} maxlength="30" onInput=${(e) => setF({ ...f, pronouns: e.target.value })} /></${Field}>
+      <${Field} label="Major"><input class="input" value=${f.major} maxlength="80" onInput=${(e) => setF({ ...f, major: e.target.value })} /></${Field}>
+      <${Field} label="Discord username" hint="Their username, not their display name. The portal bot DMs them about new tasks and long clock-ins.">
+        <input class="input" value=${f.discord} maxlength="41" placeholder="username" autocapitalize="off" spellcheck="false" onInput=${(e) => setF({ ...f, discord: e.target.value })} /></${Field}>
+    </div>
+    ${err && html`<p class="form-error" role="alert">${err}</p>`}
+    <h3 class="form-section">Access</h3>
     <div class="form-grid">
       <${Field} label="Role" hint=${f.role === 'admin' ? 'Admins can change anything, including other admins, and open every space.' : f.role === 'lead' ? 'Leads approve hours, run reports, post announcements and events, and edit the spaces they can open.' : 'Members clock in, edit pages in the spaces they can open and work on tasks.'}>
         <select class="select" value=${f.role} onChange=${(e) => setF({ ...f, role: e.target.value })}><option value="member">Member</option><option value="lead">Lead (officer)</option><option value="admin">Admin</option></select></${Field}>
