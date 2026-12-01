@@ -31,7 +31,17 @@ function demoLinked() {
 
 export function App({ config }) {
   const configured = !!config?.firebase?.apiKey;
-  const [mode, setMode] = useState(configured ? 'firebase' : demoUnlocked() ? 'demo' : null);
+  // Someone who unlocked the demo stays in it until they leave it or close the tab, even once the portal is live.
+  const [mode, setMode] = useState(demoUnlocked() ? 'demo' : configured ? 'firebase' : null);
+  const openDemo = () => {
+    try {
+      sessionStorage.setItem('er-demo', DEMO_CODE_SHA256);
+      // Each new demo visit starts as Admin, whoever the visitor picked under "View as" last time.
+      localStorage.removeItem('er-portal-demo-persona');
+    } catch { /* storage blocked: the demo still opens */ }
+    setState({ authUser: undefined, profile: undefined });
+    setMode('demo');
+  };
   const [bootError, setBootError] = useState(null);
   const { api, authUser, profile } = useStore((s) => ({ api: s.api, authUser: s.authUser, profile: s.profile }));
 
@@ -78,16 +88,9 @@ export function App({ config }) {
       <div class="gate-actions"><button class="btn btn-primary btn-lg" onClick=${() => location.reload()}>Reload the page</button></div>
     </${Gate}>`;
   }
-  else if (!mode) screen = html`<${SetupNotice} ask=${demoLinked()} onDemo=${() => {
-    try {
-      sessionStorage.setItem('er-demo', DEMO_CODE_SHA256);
-      // Each new demo visit starts as Admin, whoever the visitor picked under "View as" last time.
-      localStorage.removeItem('er-portal-demo-persona');
-    } catch { /* storage blocked: the demo still opens */ }
-    setMode('demo');
-  }} />`;
+  else if (!mode) screen = html`<${SetupNotice} ask=${demoLinked()} onDemo=${openDemo} />`;
   else if (!api || authUser === undefined) screen = html`<${Boot} />`;
-  else if (!authUser) screen = html`<${SignIn} />`;
+  else if (!authUser) screen = html`<${SignIn} onDemo=${mode === 'firebase' ? openDemo : null} />`;
   else if (profile === undefined) screen = html`<${Boot} />`;
   else if (profile === null) screen = html`<${Join} />`;
   else if (profile.status === 'pending') screen = html`<${Pending} />`;
@@ -157,11 +160,24 @@ function ShareLink() {
 
 function SetupNotice({ ask, onDemo }) {
   const [asking, setAsking] = useState(!!ask);
+  return html`<${Gate} title="The portal opens soon."
+    lede="Lab hours, the team’s docs, tasks, the calendar and announcements: everything the club runs on, in one place. Until it opens, you can try every screen with sample data. Nothing you do in the demo leaves this browser.">
+    ${asking ? html`<${DemoCodeForm} onDemo=${onDemo} onCancel=${() => setAsking(false)} />`
+    : html`
+      <div class="gate-actions">
+        <button class="btn btn-primary btn-lg" onClick=${() => setAsking(true)}>Try the demo</button>
+        <${EmailOfficers} />
+      </div>`}
+  </${Gate}>`;
+}
+
+// The demo access code box
+function DemoCodeForm({ onDemo, onCancel }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
-  useEffect(() => { if (asking) inputRef.current?.focus(); }, [asking]);
+  useEffect(() => { inputRef.current?.focus(); }, []);
   const submit = async (e) => {
     e.preventDefault();
     const entered = code.trim();
@@ -174,10 +190,7 @@ function SetupNotice({ ask, onDemo }) {
     setError(hash ? 'That code isn’t right. Check it and try again.' : 'The demo only opens over a secure connection. Use the https:// address.');
     inputRef.current?.select();
   };
-  const cancel = () => { setAsking(false); setCode(''); setError(''); };
-  return html`<${Gate} title="The portal opens soon."
-    lede="Lab hours, the team’s docs, tasks, the calendar and announcements: everything the club runs on, in one place. Until it opens, you can try every screen with sample data. Nothing you do in the demo leaves this browser.">
-    ${asking ? html`
+  return html`
       <form class="gate-form gate-code" onSubmit=${submit} noValidate>
         <label class="field" for="demo-code"><span>Demo access code</span>
           <input id="demo-code" ref=${inputRef} class="input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="20"
@@ -187,20 +200,16 @@ function SetupNotice({ ask, onDemo }) {
         ${error && html`<p class="form-error" id="demo-code-error" role="alert">${error}</p>`}
         <div class="gate-actions">
           <button class="btn btn-primary btn-lg" type="submit" disabled=${busy}>Open the demo</button>
-          <button class="btn btn-lg" type="button" onClick=${cancel}>Cancel</button>
+          <button class="btn btn-lg" type="button" onClick=${onCancel}>Cancel</button>
         </div>
       </form>
-      <p class="gate-note">No code? <a href=${'mailto:' + contactEmail()}>Email the officers</a> for one.</p>`
-    : html`
-      <div class="gate-actions">
-        <button class="btn btn-primary btn-lg" onClick=${() => setAsking(true)}>Try the demo</button>
-        <${EmailOfficers} />
-      </div>`}
-  </${Gate}>`;
+      <p class="gate-note">No code? <a href=${'mailto:' + contactEmail()}>Email the officers</a> for one.</p>`;
 }
 
-function SignIn() {
+// onDemo is set on the live portal: visitors can try the demo (with the access code) instead of signing in.
+function SignIn({ onDemo }) {
   const api = useStore((s) => s.api);
+  const [asking, setAsking] = useState(!!onDemo && demoLinked());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const go = async () => {
@@ -211,13 +220,14 @@ function SignIn() {
   return html`<${Gate} title="Your lab hours, docs and tasks."
     lede="The member portal for Engineering Renaissance and the Crush Depth ROV team at Clovis Community College. Clock in from your phone, find the team’s Drive docs and pick up tasks."
     foot=${html`Signing in shares your name, email address and Google profile photo with the portal. It never sees your password. Questions? Email <a href=${'mailto:' + contactEmail()}>${contactEmail()}</a>.`}>
+    ${asking ? html`<${DemoCodeForm} onDemo=${onDemo} onCancel=${() => setAsking(false)} />` : html`
     <div class="gate-actions">
       <button class="btn btn-primary btn-lg" onClick=${go} disabled=${busy} aria-busy=${busy ? 'true' : 'false'}>${busy ? html`<${Spinner} />Signing in…` : 'Sign in with Google'}</button>
-      <${EmailOfficers} />
+      ${onDemo ? html`<button class="btn btn-lg" onClick=${() => setAsking(true)}>Try the demo</button>` : html`<${EmailOfficers} />`}
     </div>
     ${error && html`<p class="form-error" role="alert">${error}</p>`}
     <${ShareLink} />
-    <p class="gate-note">New members: sign in, add your details, and an officer approves your account.</p>
+    <p class="gate-note">New members: sign in, add your details, and an officer approves your account.${onDemo ? ' Just looking? The demo shows every screen with sample data.' : ''}</p>`}
   </${Gate}>`;
 }
 

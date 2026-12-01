@@ -35,12 +35,12 @@ Until step 2 is done, /portal shows a "opens soon" page and a demo with sample d
 
 1. In the project, open **Project settings** (gear icon) → **General** → **Your apps** → the **`</>`** (Web) button.
 2. Nickname: `ER portal`. Leave **Firebase Hosting unchecked** (GitHub Pages hosts the site). Click **Register app**.
-3. Firebase shows a `firebaseConfig` block. Copy these five values into the `firebase` section of
-   **`portal/config.js`**:
+3. Firebase shows a `firebaseConfig` block. Copy four of its values into the `firebase` section of
+   **`portal/config.js`**, and leave `apiKey` blank there (the next step keeps it out of the repository):
 
    ```js
    firebase: {
-     apiKey: 'AIza…',
+     apiKey: '',
      authDomain: 'er-portal.firebaseapp.com',
      projectId: 'er-portal',
      appId: '1:…:web:…',
@@ -48,7 +48,16 @@ Until step 2 is done, /portal shows a "opens soon" page and a demo with sample d
    },
    ```
 
-   These values are **not secrets**. Every Firebase website ships them to the browser. The data is
+4. Put the `apiKey` in a GitHub secret instead. In this repository on GitHub, open **Settings → Secrets
+   and variables → Actions → New repository secret**, name it `FIREBASE_API_KEY` and paste the key. Then
+   open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. From then on,
+   `.github/workflows/publish.yml` publishes the site on every push and adds the key to `portal/config.js`
+   as it goes. (Check that **Custom domain** still says `engineeringrenaissance.org`.)
+5. The key still reaches visitors' browsers, because Firebase needs it, so limit it to the site. In
+   **console.cloud.google.com → APIs & Services → Credentials → Browser key (auto created by Firebase)**,
+   set **Application restrictions → Websites** to `https://engineeringrenaissance.org/*`,
+   `https://www.engineeringrenaissance.org/*` and `https://<your project>.firebaseapp.com/*` (Google's
+   sign-in popup runs there). Leave its API restrictions as Firebase set them. The data itself is
    protected by the security rules in step 4.
 
 ## 3. Turn on Google sign-in

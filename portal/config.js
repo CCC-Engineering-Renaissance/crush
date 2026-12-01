@@ -8,11 +8,13 @@
 
 export default {
   firebase: {
+    // Blank on purpose: the publish workflow (.github/workflows/publish.yml) adds it from the
+    // FIREBASE_API_KEY repository secret. Left blank (on your own computer, say), the portal shows the demo.
     apiKey: '',
-    authDomain: '',        // e.g. 'er-portal.firebaseapp.com'
-    projectId: '',         // e.g. 'er-portal'
-    appId: '',
-    messagingSenderId: '',
+    authDomain: 'er-portal-19d4a.firebaseapp.com',
+    projectId: 'er-portal-19d4a',
+    appId: '1:152424240260:web:4f604115d2b05114695ed1',
+    messagingSenderId: '152424240260',
   },
 
   // Google Drive file picker and "Export to Google Sheets" (SETUP.md, step 5). Optional:

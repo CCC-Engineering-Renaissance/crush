@@ -1,0 +1,40 @@
+# Publishes the website to GitHub Pages on every push to main.
+# The portal's Firebase API key isn't kept in the repository: while publishing, this adds it to
+# portal/config.js from the FIREBASE_API_KEY repository secret (Settings → Secrets and variables → Actions).
+# Visitors' browsers still receive the key, because Firebase needs it to sign people in. It only works
+# from this site (Google Cloud → Credentials), and the database rules guard the data.
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publish at a time; a newer push waits rather than cancelling one halfway through
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add the Firebase API key to portal/config.js
+        run: node portal/tools/add-firebase-key.mjs
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
