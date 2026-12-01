@@ -81,6 +81,9 @@ export function Board({ spaceId }) {
   const [tasks, setTasks] = useState(null);
   const [mine, setMine] = useState(false);
   const [subCards, setSubCards] = useState(false);
+  // By status (the usual columns) or by person (a column for each assignee); remembered on this device
+  const [view, setView] = useState(() => { try { return localStorage.getItem('er-board-view') === 'person' ? 'person' : 'status'; } catch { return 'status'; } });
+  const pickView = (v) => { setView(v); try { localStorage.setItem('er-board-view', v); } catch { /* private mode */ } };
   const [q, setQ] = useState('');
   const [dragId, setDragId] = useState(null);
   const [over, setOver] = useState(null);
@@ -123,18 +126,39 @@ export function Board({ spaceId }) {
     catch (e) { toastError(e); }
   };
 
+  // By person: every task and subtask under each person it's assigned to (so a shared task shows in each
+  // of their columns), then the ones nobody has. Most urgent first: blocked, in progress, to do, done.
+  const byPerson = () => {
+    const list = all.filter((t) => (!mine || t.assignees?.includes(profile.uid)) && hit(t));
+    const uids = [...new Set(list.flatMap((t) => t.assignees || []))];
+    const people = uids.map((uid) => members.find((m) => m.uid === uid) || { uid, name: 'Former member' })
+      .sort((a, b) => (b.uid === profile.uid) - (a.uid === profile.uid) || a.name.localeCompare(b.name));
+    const rank = { blocked: 0, doing: 1, todo: 2, done: 3 };
+    const sorted = (l) => l.slice().sort((a, b) => rank[a.status] - rank[b.status] || (a.due || '9999').localeCompare(b.due || '9999') || (a.order || 0) - (b.order || 0));
+    const cols = [...people.map((p) => ({ key: p.uid, person: p, tasks: sorted(list.filter((t) => t.assignees?.includes(p.uid))) })),
+      { key: 'nobody', person: null, tasks: sorted(list.filter((t) => !t.assignees?.length)) }];
+    return html`<div class="board by-person">${cols.map((c) => html`<section key=${c.key} class="column" aria-label=${c.person ? c.person.name : 'Nobody yet'}>
+      <div class="column-head">${c.person ? html`<${Avatar} person=${c.person} size=${22} /><span class="who">${c.person.uid === profile.uid ? 'You' : c.person.name}</span>` : 'Nobody yet'}
+        <span class="n">${c.tasks.filter((t) => t.status !== 'done').length} open</span></div>
+      ${canEdit && html`<${QuickAdd} spaceId=${spaceId} status="todo" assignees=${c.person ? [c.person.uid] : []} />`}
+      ${c.tasks.map((t) => html`<${Card} key=${t.id} t=${t} members=${members} parent=${parentOf(t)} kids=${kids[t.id]} spaceId=${spaceId} showStatus />`)}
+      ${!c.tasks.length && html`<p class="tiny muted" style="padding:4px 6px;margin:0">Nothing here.</p>`}
+    </section>`)}</div>`;
+  };
+
   return html`<div class="content wide">
     <div class="crumbs"><a href=${href('/s/' + space.id)} class="row" style="gap:4px"><${SpaceIcon} space=${space} size=${15} />${space.name}</a><${Icon} name="chevronRight" /><span>Task board</span></div>
     <div class="page-head">
-      <div><h1>#${space.name} tasks</h1><p>${canEdit ? 'Drag cards between columns. Click a card for details.' : 'Leads manage this board. You can move tasks assigned to you.'}</p></div>
+      <div><h1>#${space.name} tasks</h1><p>${view === 'person' ? 'Who’s on what, most urgent first. Click a card for details.' : canEdit ? 'Drag cards between columns. Click a card for details.' : 'Leads manage this board. You can move tasks assigned to you.'}</p></div>
       <div class="actions">
         <div class="search" style="width:220px"><${Icon} name="search" /><input class="input" type="search" placeholder="Find a task" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
+        <${Seg} label="View" value=${view} onChange=${pickView} options=${[['status', 'By status'], ['person', 'By person']]} />
         <${Seg} label="Show" value=${mine ? 'mine' : 'all'} onChange=${(v) => setMine(v === 'mine')} options=${[['all', 'Everyone'], ['mine', 'Mine']]} />
-        ${Object.keys(kids).length > 0 && html`<${Seg} label="Subtasks" value=${subCards ? 'cards' : 'inside'} onChange=${(v) => setSubCards(v === 'cards')} options=${[['inside', 'Inside their task'], ['cards', 'As cards']]} />`}
+        ${view === 'status' && Object.keys(kids).length > 0 && html`<${Seg} label="Subtasks" value=${subCards ? 'cards' : 'inside'} onChange=${(v) => setSubCards(v === 'cards')} options=${[['inside', 'Inside their task'], ['cards', 'As cards']]} />`}
         ${canEdit && html`<button class="btn" onClick=${() => openTaskImport({ space, tasks: tasks || [], members })}><${Icon} name="upload" />Import CSV</button>`}
       </div>
     </div>
-    ${!tasks ? html`<${Loading} />` : html`<div class="board">
+    ${!tasks ? html`<${Loading} />` : view === 'person' ? byPerson() : html`<div class="board">
       ${COLUMNS.map(([key, label]) => {
         const list = shown.filter((t) => t.status === key).sort((a, b) => (a.order || 0) - (b.order || 0));
         return html`<section key=${key} class=${'column' + (over === key ? ' drop' : '')} aria-label=${label}
@@ -152,17 +176,18 @@ export function Board({ spaceId }) {
   </div>`;
 }
 
-function Card({ t, members, dragging, draggable, onDragStart, onDragEnd, spaceId, parent, kids }) {
+function Card({ t, members, dragging, draggable, onDragStart, onDragEnd, spaceId, parent, kids, showStatus }) {
   const d = dueLabel(t.due, t.status);
   const done = (kids || []).filter((k) => k.status === 'done').length;
   const people = (t.assignees || []).map((uid) => members.find((m) => m.uid === uid) || { uid, name: '?' });
   return html`<button class=${'task' + (dragging ? ' dragging' : '')} draggable=${draggable ? 'true' : 'false'}
-    onDragStart=${(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); onDragStart(); }} onDragEnd=${onDragEnd}
+    onDragStart=${(e) => { if (!onDragStart) return; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); onDragStart(); }} onDragEnd=${onDragEnd}
     onClick=${() => openTask(t, spaceId)}>
     ${parent && html`<span class="t-parent">Part of ${parent.title}</span>`}
     <span class="t">${t.priority === 'high' && html`<span class="prio-high" title="High priority">! </span>`}${t.title}</span>
     ${kids?.length > 0 && html`<span class="t-progress"><span class="bar" aria-hidden="true"><i style=${`width:${Math.round((done / kids.length) * 100)}%`}></i></span>${done} of ${kids.length} subtasks done</span>`}
     <span class="foot">
+      ${showStatus && html`<span class="t-status"><i class=${'st-' + t.status} aria-hidden="true"></i>${COLUMNS.find(([k]) => k === t.status)?.[1]}</span>`}
       ${d && html`<span class=${'due' + (d[1] && t.status !== 'done' ? ' late' : '')}>${d[0]}</span>`}
       <span class="spacer"></span>
       ${people.length > 0 && html`<span class="avatars">${people.slice(0, 3).map((p) => html`<${Avatar} key=${p.uid} person=${p} size=${22} />`)}</span>`}
@@ -170,14 +195,14 @@ function Card({ t, members, dragging, draggable, onDragStart, onDragEnd, spaceId
   </button>`;
 }
 
-function QuickAdd({ spaceId, status }) {
+function QuickAdd({ spaceId, status, assignees = [] }) {
   const { api, profile } = useStore((s) => ({ api: s.api, profile: s.profile }));
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const add = async () => {
     if (!title.trim()) { setOpen(false); return; }
     try {
-      await api.saveTask({ spaceId, title: title.trim(), description: '', status, assignees: [], due: null, priority: 'normal', labels: [], order: Date.now(), completedAt: null }, profile);
+      await api.saveTask({ spaceId, title: title.trim(), description: '', status, assignees, due: null, priority: 'normal', labels: [], order: Date.now(), completedAt: null }, profile);
       setTitle('');
     } catch (e) { toastError(e); }
   };
