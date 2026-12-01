@@ -12,6 +12,10 @@ const clone = (v) => (v instanceof Date ? new Date(v) : Array.isArray(v) ? v.map
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)])) : v);
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 10);
+const inviteDoc = (inv, me) => ({
+  email: inv.email.toLowerCase(), name: inv.name || '', role: inv.role, subteams: inv.subteams || [], title: inv.title || '',
+  invitedBy: me.uid, invitedByName: me.name, createdAt: new Date(),
+});
 
 function load() {
   try {
@@ -93,7 +97,8 @@ export function createDemoBackend() {
     async adminDeleteUser(id) { await wait(); delete coll('users')[id]; emit('users'); },
     async setSpaceAccess(changes) { await wait(); for (const [id, spaces] of Object.entries(changes)) patch('users', id, { spaces }); emit('users'); },
     async listInvites() { await wait(); return rows('invites'); },
-    async saveInvite(inv, me) { await wait(); put('invites', inv.email.toLowerCase(), { email: inv.email.toLowerCase(), role: inv.role, subteams: inv.subteams || [], title: inv.title || '', invitedBy: me.uid, invitedByName: me.name, createdAt: new Date() }); emit('invites'); },
+    async saveInvite(inv, me) { await wait(); put('invites', inv.email.toLowerCase(), inviteDoc(inv, me)); emit('invites'); },
+    async importInvites(invites, me) { await wait(); invites.forEach((inv) => put('invites', inv.email.toLowerCase(), inviteDoc(inv, me))); emit('invites'); },
     async deleteInvite(email) { await wait(); delete coll('invites')[email.toLowerCase()]; emit('invites'); },
 
     watchSettings: (cb) => watch(['config'], () => one('config', 'settings'), cb),

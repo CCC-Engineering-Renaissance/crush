@@ -22,6 +22,11 @@ const fromSnap = (s) => ({ id: s.id, ...plain(s.data({ serverTimestamps: 'estima
 // Security rules allow 20 document lookups per batched write and each write here costs about 2,
 // so multi-document writes go out in batches of 8.
 const CHUNK = 8;
+
+const inviteDoc = (inv, me) => ({
+  email: inv.email.toLowerCase(), name: inv.name || '', role: inv.role, subteams: inv.subteams || [], title: inv.title || '',
+  invitedBy: me.uid, invitedByName: me.name, createdAt: serverTimestamp(),
+});
 const list = (qs) => qs.docs.map(fromSnap);
 
 export function createFirebaseBackend(config) {
@@ -94,10 +99,15 @@ export function createFirebaseBackend(config) {
       }
     },
     async listInvites() { return list(await getDocs(col('invites'))); },
-    saveInvite: (inv, me) => setDoc(ref('invites', inv.email.toLowerCase()), {
-      email: inv.email.toLowerCase(), role: inv.role, subteams: inv.subteams || [], title: inv.title || '',
-      invitedBy: me.uid, invitedByName: me.name, createdAt: serverTimestamp(),
-    }),
+    saveInvite: (inv, me) => setDoc(ref('invites', inv.email.toLowerCase()), inviteDoc(inv, me)),
+    // A roster from a CSV file, CHUNK invites per batch
+    async importInvites(invites, me) {
+      for (let i = 0; i < invites.length; i += CHUNK) {
+        const batch = writeBatch(db);
+        invites.slice(i, i + CHUNK).forEach((inv) => batch.set(ref('invites', inv.email.toLowerCase()), inviteDoc(inv, me)));
+        await batch.commit();
+      }
+    },
     deleteInvite: (email) => deleteDoc(ref('invites', email.toLowerCase())),
 
     // ── Settings & reference data ──

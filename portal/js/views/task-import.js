@@ -202,7 +202,7 @@ function TaskImport({ space, tasks, members, close }) {
     ${picker}
     <p style="margin-top:0"><b>${checked.name}</b>: ${plural(ready.length, 'task')} ready${subs ? `, ${subs} of them subtasks` : ''}.${skipped ? ` ${plural(skipped, 'row')} can’t be added; the reason is in red.` : ''}</p>
     ${problem && html`<p class="form-error" role="alert">${problem}</p>`}
-    <div class="table-wrap import-preview"><table class="table">
+    <div class="table-wrap import-preview" tabindex="0" role="region" aria-label="Tasks in the file"><table class="table">
       <thead><tr><th class="num">Row</th><th>Task</th><th>Status</th><th>Assigned to</th><th>Due</th><th>Priority</th></tr></thead>
       <tbody>${checked.rows.map((r) => html`<tr key=${r.key}>
         <td class="num muted">${r.line}</td>

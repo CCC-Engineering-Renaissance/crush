@@ -7,6 +7,7 @@ import { relTime, fmtDateTime } from '../lib/time.js';
 import { seriesColor, PALETTE_KEYS } from './charts.js';
 import { openSpaceSettings, openNewSpace, openSpaceAccess } from './spaces.js';
 import { useTitle, SubteamPicker, SpaceIcon } from './common.js';
+import { openInviteImport } from './invite-import.js';
 
 const TABS = [['members', 'Members'], ['invites', 'Invites'], ['subteams', 'Subsidiaries and subteams'], ['activities', 'Activities'], ['spaces', 'Spaces'], ['settings', 'Settings'], ['audit', 'Audit log']];
 const ROLE = { admin: 'Admin', lead: 'Lead', member: 'Member' };
@@ -248,8 +249,19 @@ function InvitesAdmin() {
   const { api, profile } = useStore((s) => ({ api: s.api, profile: s.profile }));
   const [tick, setTick] = useState(0);
   const res = useAsync(() => api.listInvites(), [api, tick]);
+  const invites = useMemo(() => [...(res.data || [])].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email)), [res.data]);
   const [f, setF] = useState({ email: '', role: 'member', title: '', subteams: [] });
   const [err, setErr] = useState('');
+  const [opening, setOpening] = useState(false);
+  // The import needs everyone already in the portal, so it can skip people who don't need an invite
+  const importCsv = async () => {
+    setOpening(true);
+    try {
+      const members = await api.listMembers({ includeAll: true });
+      openInviteImport({ members, invites: res.data || [], onDone: () => setTick((n) => n + 1) });
+    } catch (ex) { toastError(ex); }
+    setOpening(false);
+  };
   const add = async (e) => {
     e.preventDefault();
     const emails = f.email.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -264,6 +276,9 @@ function InvitesAdmin() {
   const remove = async (inv) => { try { await api.deleteInvite(inv.email); setTick(tick + 1); toast('Invite removed.'); } catch (e) { toastError(e); } };
   return html`
     <p class="muted" style="margin-top:0;max-width:70ch">People on this list skip the approval step: the first time they sign in with that Google account, they get the role you set here. Use it for officers, returning members, or a whole roster at once. It doesn’t send an email; share the portal link with them.</p>
+    <div class="row wrap" style="gap:10px;margin-bottom:14px">
+      <button class="btn" onClick=${importCsv} disabled=${opening}><${Icon} name="upload" />${opening ? 'Opening…' : 'Invite from a spreadsheet'}</button>
+    </div>
     <form class="panel panel-pad form-grid" onSubmit=${add} style="margin-bottom:20px">
       <${Field} label="Email addresses" full hint="Separate several with commas."><input class="input" value=${f.email} onInput=${(e) => setF({ ...f, email: e.target.value })} placeholder="name@gmail.com, other@my.school.edu" /></${Field}>
       <${Field} label="Role"><select class="select" value=${f.role} onChange=${(e) => setF({ ...f, role: e.target.value })}><option value="member">Member</option><option value="lead">Lead (officer)</option><option value="admin">Admin</option></select></${Field}>
@@ -272,9 +287,10 @@ function InvitesAdmin() {
       ${err && html`<p class="form-error full">${err}</p>`}
       <div class="full"><button class="btn btn-primary" type="submit"><${Icon} name="plus" />Add to invite list</button></div>
     </form>
-    ${res.loading && !res.data ? html`<${Loading} />` : !(res.data || []).length ? html`<p class="muted">No invites yet.</p>` : html`<div class="panel"><ul class="list list-flush">${res.data.map((inv) => html`<li key=${inv.email}>
-      <${Icon} name="mail" size=${20} /><span class="grow"><b>${inv.email}</b><div class="meta">${ROLE[inv.role]}${inv.title ? `, ${inv.title}` : ''}${inv.invitedByName ? `. Added by ${inv.invitedByName}` : ''}</div></span>
-      <button class="btn btn-sm btn-quiet" onClick=${() => remove(inv)}>Remove</button></li>`)}</ul></div>`}
+    ${res.loading && !res.data ? html`<${Loading} />` : !invites.length ? html`<p class="muted">No invites yet.</p>` : html`<h2 class="form-section">${invites.length === 1 ? '1 person invited' : `${invites.length} people invited`}</h2>
+    <div class="panel"><ul class="list list-flush">${invites.map((inv) => html`<li key=${inv.email}>
+      <${Icon} name="mail" size=${20} /><span class="grow"><b>${inv.name || inv.email}</b><div class="meta">${inv.name ? `${inv.email}. ` : ''}${ROLE[inv.role]}${inv.title ? `, ${inv.title}` : ''}${(inv.subteams || []).length ? `. ${inv.subteams.map(subteamLabel).filter(Boolean).join(', ')}` : ''}${inv.invitedByName ? `. Added by ${inv.invitedByName}` : ''}</div></span>
+      <button class="btn btn-sm btn-quiet" onClick=${() => remove(inv)} aria-label=${`Remove the invite for ${inv.name || inv.email}`}>Remove</button></li>`)}</ul></div>`}
   `;
 }
 
