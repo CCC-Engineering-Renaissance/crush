@@ -592,6 +592,18 @@ p { text-wrap: pretty; }
 .subtasks .late { color: var(--bad); font-weight: 700; }
 .subtasks .avatars { display: flex; }
 .subtasks .avatars .avatar + .avatar { margin-left: -6px; }
+/* Recent changes in a space's Drive folder */
+.drive-activity { margin-top: 6px; }
+.drive-hint { margin: 12px 0 0; }
+.drive-list > li { align-items: center; gap: 10px; padding: 9px 0; }
+.drive-list .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-badge { flex: none; width: 46px; padding: 3px 0; border-radius: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #fff; background: #5F6368; }
+.file-badge.doc { background: #1967D2; }
+.file-badge.sheet { background: #137333; }
+.file-badge.slides { background: #F9AB00; color: #202124; }
+.file-badge.pdf { background: #C5221F; }
+.file-badge.image { background: #7B1FA2; }
+.file-badge.video { background: #00695C; }
 .add-task { width: 100%; justify-content: flex-start; color: var(--text-3); }
 @media (max-width: 900px) { .board { grid-template-columns: repeat(4, minmax(78vw, 1fr)); scroll-snap-type: x mandatory; } .column { scroll-snap-align: start; } }
 

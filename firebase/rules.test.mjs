@@ -217,6 +217,17 @@ test('subtasks sit under a main task on the same board, one level deep', async (
   await assertSucceeds(updateDoc(doc(as('mem'), 'spaces/open/tasks/schematic'), { parentId: null }));
 });
 
+test('Drive activity: people who can open the space read it, and nobody writes it from the portal', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'driveActivity/open'), { folderId: 'F1', files: [], error: null });
+    await setDoc(doc(ctx.firestore(), 'driveActivity/leads'), { folderId: 'F2', files: [], error: null });
+  });
+  await assertSucceeds(getDoc(doc(as('mem'), 'driveActivity/open')));
+  await assertSucceeds(getDoc(doc(as('mem'), 'driveActivity/leads')));
+  await assertFails(getDoc(doc(as('other'), 'driveActivity/leads')));   // a private space they're not in
+  await assertFails(setDoc(doc(as('admin'), 'driveActivity/open'), { folderId: 'X', files: [], error: null }));
+});
+
 test('private spaces: only people let in read the outline, pages and tasks', async () => {
   // Every active member can list spaces (names only), so the sidebar knows what exists.
   await assertSucceeds(getDocs(collection(as('other'), 'spaces')));

@@ -354,6 +354,8 @@ export function createFirebaseBackend(config) {
       detach.forEach((id) => batch.update(ref(id), { parentId: null, updatedAt: serverTimestamp() }));
       return batch.commit();
     },
+    // Recent changes in the space's Drive folder, saved by the Drive activity script (null until it runs)
+    watchDriveActivity: (spaceId, cb, onErr) => watch(ref('driveActivity', spaceId), cb, onErr, true),
     async getTask(spaceId, id) {
       const s = await getDoc(doc(db, 'spaces', spaceId, 'tasks', id));
       return s.exists() ? fromSnap(s) : null;

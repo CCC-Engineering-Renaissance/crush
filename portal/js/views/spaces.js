@@ -9,7 +9,7 @@ import { BlocksView, EditorHost, DriveBlock, toggleChecklist } from './editor.js
 import { driveConfigured, pickFromDrive, parseDriveLink } from '../google/drive.js';
 import { useTitle, SpaceIcon } from './common.js';
 import { openIconPicker } from './space-icon.js';
-import { SpaceTasks, SpaceTeam } from './space-overview.js';
+import { SpaceTasks, SpaceTeam, DriveActivity } from './space-overview.js';
 
 const canEditSpace = (space, profile) => canSeeSpace(space, profile) && (isLead(profile) || !!space?.memberEdit);
 const useTree = (spaceId) => useStore((s) => treeOf(spaceId, s));
@@ -92,7 +92,7 @@ export function SpaceHome({ spaceId }) {
       <section class="panel">
         <div class="panel-head"><h2>Google Drive folder</h2>${isLead(profile) && html`<button class="link-btn small" onClick=${() => openSpaceSettings(space)}>${folder ? 'Change' : 'Link a folder'}</button>`}</div>
         <div class="panel-body">${folder
-          ? html`<${DriveBlock} file=${{ ...folder, mimeType: 'application/vnd.google-apps.folder', demo: folder.id?.startsWith('demo-') }} folder />`
+          ? html`<${DriveBlock} file=${{ ...folder, mimeType: 'application/vnd.google-apps.folder', demo: folder.id?.startsWith('demo-') }} folder /><${DriveActivity} space=${space} folder=${folder} lead=${isLead(profile)} />`
           : html`<p class="muted" style="margin:6px 0">${isLead(profile) ? 'Link the shared Drive folder this team keeps its files in.' : 'No folder linked yet.'}</p>`}</div>
       </section>
       </div>

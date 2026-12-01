@@ -353,6 +353,14 @@ service cloud.firestore {
       }
     }
 
+    // Recent changes in a space's Drive folder: file names and who changed them, written only by the
+    // Drive activity script (drive-activity/Code.gs, as the account that owns the project). Shown to the
+    // people who can open the space.
+    match /driveActivity/{spaceId} {
+      allow read: if canSeeSpace(spaceId);
+      allow write: if false;
+    }
+
     match /spaceContent/{spaceId} {
       allow read: if canSeeSpace(spaceId);
       // Admins create it together with a new space (before the space exists).

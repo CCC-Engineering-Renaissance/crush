@@ -197,7 +197,26 @@ export function buildSeed() {
     'pr-signal': sp('signal-processing', 'prosthetic', 'pr-signal', 3, 'Filtering EEG signals and turning them into grip commands.'),
   };
   Object.entries(SPACE_ICONS).forEach(([id, icon]) => { spaces[id].icon = icon; });
-  const folders = { 'cd-leads': { id: 'demo-crush-folder', name: 'Crush Depth 2027', url: '' } };
+  const folders = {
+    'cd-leads': { id: 'demo-crush-folder', name: 'Crush Depth 2027', url: '' },
+    'cd-electrical': { id: 'demo-electrical-folder', name: 'Crush Depth / Electrical', url: '' },
+  };
+  // What the Drive activity script would have saved for the Electrical folder
+  const ago = (ms) => new Date(now.getTime() - ms);
+  const H = 3600e3;
+  const driveFile = (id, name, mimeType, hoursAgo, by, folder, createdDaysAgo) => ({
+    id, name, mimeType, url: '', modifiedAt: ago(hoursAgo * H), createdAt: createdDaysAgo == null ? ago(hoursAgo * H) : ago(createdDaysAgo * 24 * H), by, byPhoto: '', folder,
+  });
+  const driveActivity = {
+    'cd-electrical': { folderId: 'demo-electrical-folder', updatedAt: ago(0.1 * H), error: null, files: [
+      driveFile('dv1', 'tether-crimp-test.jpg', 'image/jpeg', 0.6, 'Jordan Kim', 'Photos'),
+      driveFile('dv2', 'Power board schematic v3', 'application/vnd.google-apps.document', 2, 'Zoe Park', 'Schematics', 9),
+      driveFile('dv3', 'Fuse and wire sizing', 'application/vnd.google-apps.spreadsheet', 26, 'Jordan Kim', '', 20),
+      driveFile('dv4', 'ESC datasheet.pdf', 'application/pdf', 72, 'Zoe Park', 'Datasheets'),
+      driveFile('dv5', 'Electrical design review', 'application/vnd.google-apps.presentation', 120, 'Alex Rivera', '', 12),
+      driveFile('dv6', 'power-dist-board.kicad_pcb', 'application/octet-stream', 190, 'Zoe Park', 'KiCad', 15),
+    ] },
+  };
   const pages = {};
   const mk = (id, spaceId, parentId, title, icon, blocks, by = 'u-alex', daysAgo = 3) => {
     const u = users[by];
@@ -316,5 +335,5 @@ export function buildSeed() {
     'au-3': { at: new Date(now.getTime() - 3 * 3600e3), actorUid: null, actorName: 'Discord bot', action: 'announcement.discord', summary: 'Posted “Pool test this Saturday” from #controls-systems for Manips and Controls systems (sent by Priya Natarajan)', targetType: 'announcement', targetId: 'an-2' },
   };
 
-  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings }, invites, audit };
+  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings }, invites, audit, driveActivity };
 }

@@ -22,6 +22,7 @@ Until step 2 is done, /portal shows a "opens soon" page and a demo with sample d
 | Files | Your existing Google Drive | Free |
 | Discord announcements bot (optional) | Google Apps Script, under the club Google account | Free |
 | Calendar subscriptions (optional) | Google Apps Script, under the club Google account | Free |
+| Recent Drive changes in spaces (optional) | Google Apps Script, under the club Google account | Free |
 
 ---
 
@@ -300,6 +301,37 @@ Good to know:
   gets a new address, and you'd have to paste it into Settings and everyone would have to resubscribe.
 - Calendar apps decide how often they check. Google Calendar can take up to a day to show a change;
   Apple Calendar and Outlook are usually quicker. The event's own page in the portal is always current.
+
+## 10. Recent Drive changes in spaces (optional)
+
+A space's **Google Drive folder** panel can list what changed lately in that folder and its subfolders:
+the file, who changed it and when, like "Power board schematic v3 · Edited by Zoe Park · 2 hours ago".
+The portal itself can only see the Drive files people pick, so a third small Apps Script does the
+looking. It runs under the account that owns the Firebase project and checks every 15 minutes.
+
+1. Publish the latest **`firebase/firestore.rules`** first (Firestore → Rules → paste → Publish). They
+   let members read this list for the spaces they can open.
+2. Signed in as the account that owns the Firebase project, open **script.google.com → New project**
+   and name it `ER portal Drive activity`.
+3. Replace **Code.gs** with `drive-activity/Code.gs`. Then **Project Settings → Show "appsscript.json"
+   manifest file in editor**, and replace `appsscript.json` with `drive-activity/appsscript.json`.
+4. **Project Settings → Script properties → Add script property:** `FIREBASE_PROJECT_ID`, your Project ID.
+5. Pick **setup** in the function menu and click **Run**, then allow it (**Advanced → Go to ER portal
+   Drive activity (unsafe) → Allow**). The log says "Firestore OK" and "Drive OK, running as …", and
+   it starts checking every 15 minutes.
+   - If it says the Google Drive API is off, open the link it prints, click **Enable**, wait a minute and
+     run **setup** again.
+   - If it says the Firestore API isn't turned on, set the script's Google Cloud project to your Firebase
+     project number, as in step 8b, then run **setup** again.
+6. The account needs to be able to open each space's folder. If someone else owns a folder, share it
+   with that account as a **Viewer**. Until then, the space's leads see a note saying which account to
+   share it with.
+
+Good to know:
+- It looks back 30 days and three subfolders deep, and keeps the latest 12 changes for each space.
+- File names and who changed them show to everyone who can open the space, even people who can't open
+  the files in Drive. It never reads what's inside the files.
+- Run **stop** to turn it off.
 
 ---
 

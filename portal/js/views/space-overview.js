@@ -1,9 +1,10 @@
 // The top of a space: where its tasks stand and what's due soon, and, when the space is linked to a
 // subteam (Space settings), that team's upcoming events, who's clocked in for it and who's on it.
+// Also what changed lately in its Drive folder (saved by drive-activity/Code.gs).
 import { html, useState, useEffect, Icon, Avatar, Loading, useAsync, useNow, toastError } from '../lib/ui.js';
 import { useStore, subteamById, isLead } from '../lib/store.js';
 import { href } from '../lib/router.js';
-import { isoDate, addDays, startOfDay, fmtDate, fmtTime } from '../lib/time.js';
+import { isoDate, addDays, startOfDay, fmtDate, fmtTime, relTime } from '../lib/time.js';
 import { COLUMNS, useMembers, dueLabel } from './tasks.js';
 
 const SOON_DAYS = 14;
@@ -116,3 +117,48 @@ function TeamPeople({ space, team }) {
       : html`<p class="muted" style="margin:6px 0">Nobody has picked ${team.name} on their profile yet.</p>`}</div>
   </section>`;
 }
+
+// ───────── Drive: what changed lately in the space's folder ─────────
+// The portal can't list a folder itself (it only has Google's narrowest Drive permission), so the Drive
+// activity script saves the latest changes at driveActivity/{spaceId} every 15 minutes.
+const DRIVE_KINDS = [
+  [/document|msword|wordprocessing|^text\//, 'Doc', 'doc'],
+  [/spreadsheet|excel|csv/, 'Sheet', 'sheet'],
+  [/presentation|powerpoint/, 'Slides', 'slides'],
+  [/pdf/, 'PDF', 'pdf'],
+  [/^image\//, 'Image', 'image'],
+  [/^video\//, 'Video', 'video'],
+];
+const driveKind = (mime = '') => DRIVE_KINDS.find(([re]) => re.test(mime)) || [null, 'File', 'file'];
+
+export function DriveActivity({ space, folder, lead }) {
+  const api = useStore((s) => s.api);
+  const [act, setAct] = useState(undefined);
+  useEffect(() => api.watchDriveActivity(space.id, setAct, () => setAct(null)), [api, space.id]);
+  if (act === undefined) return null;
+  // Nothing saved for this folder yet (or it's for a folder the space used to have)
+  if (!act || act.folderId !== folder.id) {
+    return lead ? html`<p class="small muted drive-hint">Recent changes in this folder show up here once the Drive activity script is set up (SETUP.md, step 10).</p>` : null;
+  }
+  if (act.error) return lead ? html`<p class="small drive-hint bad-text">${act.error}</p>` : null;
+  const files = act.files || [];
+  const week = files.filter((f) => Date.now() - new Date(f.modifiedAt) < 7 * 864e5);
+  const people = new Set(week.map((f) => f.by).filter(Boolean)).size;
+  const count = week.length >= 12 ? '12+' : String(week.length);
+  return html`<div class="drive-activity">
+    <h3 class="sub">Recent changes</h3>
+    ${files.length ? html`<ul class="list drive-list">${files.slice(0, 6).map((f) => {
+      const [, label, kind] = driveKind(f.mimeType);
+      const added = Math.abs(new Date(f.modifiedAt) - new Date(f.createdAt)) < 120000;
+      return html`<li key=${f.id}>
+        <span class=${'file-badge ' + kind} aria-hidden="true">${label}</span>
+        <span class="grow" style="min-width:0"><span class="sr-only">${label}: </span>${f.url
+          ? html`<a class="title" href=${f.url} target="_blank" rel="noopener noreferrer">${f.name}</a>`
+          : html`<span class="title">${f.name}</span>`}
+          <div class="meta">${added ? 'Added' : 'Edited'}${f.by ? ` by ${f.by}` : ''} · ${relTime(f.modifiedAt)}${f.folder ? ` · in ${f.folder}` : ''}</div></span>
+      </li>`;
+    })}</ul>` : html`<p class="muted small" style="margin:6px 0">No changes in the last 30 days.</p>`}
+    <p class="tiny muted" style="margin:8px 0 0">${week.length ? `${count} ${week.length === 1 ? 'file' : 'files'} changed this week${people ? ` by ${people} ${people === 1 ? 'person' : 'people'}` : ''}. ` : ''}Checked ${relTime(act.updatedAt)}.</p>
+  </div>`;
+}
+
