@@ -149,7 +149,9 @@ service cloud.firestore {
         && (d.subteamId == null || str(d.subteamId, 1, 60))
         && (!('eventId' in d) || d.eventId == null || str(d.eventId, 1, 60))
         && optStr(d, 'note', 500) && optStr(d, 'outNote', 500)
-        && (!('geo' in d) || d.geo == null || d.geo in ['on-site', 'off-site', 'unknown']);
+        // The portal doesn't check location anymore. Sessions from before may still have a 'geo'
+        // field; it can stay as it was, but nothing can set it, and new sessions can't have one.
+        && (!('geo' in d) || d.geo == null || (resource != null && d.geo == resource.data.get('geo', null)));
     }
     function presenceAfter() { return getAfter(presenceDoc(uid())).data; }
 
@@ -180,7 +182,7 @@ service cloud.firestore {
         // Clock in from your own phone.
         (incoming().source == 'clock'
           && incoming().keys().hasOnly(['uid', 'name', 'start', 'end', 'status', 'source', 'activityId',
-               'subteamId', 'eventId', 'note', 'geo', 'createdAt'])
+               'subteamId', 'eventId', 'note', 'createdAt'])
           && incoming().uid == uid()
           && incoming().name == me().name
           && incoming().start == request.time
@@ -195,7 +197,7 @@ service cloud.firestore {
         (lead() && incoming().source == 'lead'
           && (incoming().uid != uid() || admin())
           && incoming().keys().hasOnly(['uid', 'name', 'start', 'end', 'status', 'source', 'activityId',
-               'subteamId', 'eventId', 'note', 'outNote', 'geo', 'createdAt', 'editedBy', 'editedAt', 'reviewNote'])
+               'subteamId', 'eventId', 'note', 'outNote', 'createdAt', 'editedBy', 'editedAt', 'reviewNote'])
           && str(incoming().uid, 1, 128) && str(incoming().name, 1, 80)
           && incoming().start is timestamp && incoming().end is timestamp
           && incoming().end > incoming().start

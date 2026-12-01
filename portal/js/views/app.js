@@ -217,8 +217,8 @@ function SignIn({ onDemo }) {
     // In the demo, every sign-in starts the tour (the live portal shows it on a member's first visit).
     try { await api.signIn(); setState({ tourAfterSignIn: true }); } catch (e) { setError(friendlyError(e, 'Sign-in didn’t finish. Try again.')); } finally { setBusy(false); }
   };
-  return html`<${Gate} title="Your lab hours, docs and tasks."
-    lede="The member portal for Engineering Renaissance and the Crush Depth ROV team at Clovis Community College. Clock in from your phone, find the team’s Drive docs and pick up tasks."
+  return html`<${Gate} title="Every tool in one place."
+    lede="The member portal for Engineering Renaissance and Crush Depth. Clock in from your phone, find the team’s Drive docs and pick up tasks."
     foot=${html`Signing in shares your name, email address and Google profile photo with the portal. It never sees your password. Questions? Email <a href=${'mailto:' + contactEmail()}>${contactEmail()}</a>.`}>
     ${asking ? html`<${DemoCodeForm} onDemo=${onDemo} onCancel=${() => setAsking(false)} />` : html`
     <div class="gate-actions">

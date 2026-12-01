@@ -17,14 +17,14 @@ import { useTitle } from './common.js';
 const GROUPS = [['member', 'Member'], ['subteam', 'Subteam'], ['subsidiary', 'Subsidiary'], ['activity', 'Activity'], ['event', 'Event'], ['week', 'Week'], ['day', 'Day']];
 const STATUSES = [{ value: 'complete', label: 'Counted' }, { value: 'pending', label: 'Waiting for approval' }, { value: 'rejected', label: 'Not counted' }, { value: 'open', label: 'Still clocked in' }];
 const SOURCES = [{ value: 'clock', label: 'Clocked in by the member' }, { value: 'lead', label: 'Added by a lead' }];
-const GEO = [{ value: 'on-site', label: 'At the lab' }, { value: 'off-site', label: 'Away from the lab' }, { value: 'unknown', label: 'Location unknown' }, { value: 'none', label: 'No location check' }];
-const DEFAULTS = { preset: 'term', from: '', to: '', members: [], subteams: [], activities: [], events: [], statuses: ['complete'], sources: [], geo: [], q: '', groupBy: 'member' };
+const DEFAULTS = { preset: 'term', from: '', to: '', members: [], subteams: [], activities: [], events: [], statuses: ['complete'], sources: [], q: '', groupBy: 'member' };
 
 function loadFilters() {
   let f;
   try { f = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('er-report-filters') || '{}') }; } catch { f = { ...DEFAULTS }; }
   if (!GROUPS.some(([k]) => k === f.groupBy)) f.groupBy = 'member';
-  for (const k of ['members', 'subteams', 'activities', 'events', 'statuses', 'sources', 'geo']) if (!Array.isArray(f[k])) f[k] = DEFAULTS[k];
+  for (const k of ['members', 'subteams', 'activities', 'events', 'statuses', 'sources']) if (!Array.isArray(f[k])) f[k] = DEFAULTS[k];
+  delete f.geo; // left over from the removed location check
   return f;
 }
 function loadViews() { try { return JSON.parse(localStorage.getItem('er-report-views') || '[]'); } catch { return []; } }
@@ -67,7 +67,6 @@ export function Reports() {
       if (f.events.length && !f.events.includes(e.eventId || 'none')) return false;
       if (f.statuses.length && !f.statuses.includes(e.status)) return false;
       if (f.sources.length && !f.sources.includes(e.source)) return false;
-      if (f.geo.length && !f.geo.includes(e.geo || 'none')) return false;
       if (q && ![e.name, e.note, e.outNote, e.fix?.reason, activityById(e.activityId)?.name].some((t) => String(t || '').toLowerCase().includes(q))) return false;
       return true;
     });
@@ -131,11 +130,11 @@ export function Reports() {
   const groupName = GROUPS.find(([k]) => k === f.groupBy)[1];
   const summaryRows = () => [[groupName, 'Hours', 'Sessions', 'Members', 'Average session (h)', 'Share of hours'],
     ...groups.list.map((g) => [g.label, fmtHours(g.value, 2), g.sessions, g.members, fmtHours(g.avg, 2), Math.round(g.share * 1000) / 10 + '%'])];
-  const detailRows = () => [['Date', 'Member', 'Email', 'Subteam', 'Activity', 'Event', 'Start', 'End', 'Hours', 'Status', 'Source', 'Location', 'Note', 'Got done', 'Fix note', 'Lead note'],
+  const detailRows = () => [['Date', 'Member', 'Email', 'Subteam', 'Activity', 'Event', 'Start', 'End', 'Hours', 'Status', 'Source', 'Note', 'Got done', 'Fix note', 'Lead note'],
     ...filtered.map((e) => {
       const m = memberById.get(e.uid);
       return [isoDate(e.start), m?.name || e.name, m?.email || '', subteamLabel(e.subteamId), activityById(e.activityId)?.name || '', eventById.get(e.eventId)?.title || '',
-        fmtTime(e.start), e.end ? fmtTime(e.end) : '', fmtHours(hours(entryMs(e)), 2), e.status, e.source, e.geo || '', e.note || '', e.outNote || '', e.fix?.reason || '', e.reviewNote || ''];
+        fmtTime(e.start), e.end ? fmtTime(e.end) : '', fmtHours(hours(entryMs(e)), 2), e.status, e.source, e.note || '', e.outNote || '', e.fix?.reason || '', e.reviewNote || ''];
     })];
   const toSheets = async () => {
     try {
@@ -154,7 +153,7 @@ export function Reports() {
   const subOpts = [...subteams.map((s) => ({ value: s.id, label: subteamLabel(s), color: seriesColor(s.color) })), { value: 'none', label: 'No subteam' }];
   const actOpts = [...activities.map((a) => ({ value: a.id, label: a.name })), { value: 'none', label: 'No activity' }];
   const evOpts = [...(eventsRes.data || []).map((e) => ({ value: e.id, label: `${e.title}, ${fmtShortDate(e.start)}` })), { value: 'none', label: 'Not tied to an event' }];
-  const activeFilters = ['members', 'subteams', 'activities', 'events', 'sources', 'geo'].filter((k) => f[k].length).length + (f.q ? 1 : 0) + (f.statuses.join() !== 'complete' ? 1 : 0);
+  const activeFilters = ['members', 'subteams', 'activities', 'events', 'sources'].filter((k) => f[k].length).length + (f.q ? 1 : 0) + (f.statuses.join() !== 'complete' ? 1 : 0);
   const loading = entriesRes.loading && !entriesRes.data;
   const timeGrouped = f.groupBy === 'week' || f.groupBy === 'day';
   const PAGE = 50;
@@ -190,7 +189,6 @@ export function Reports() {
         <div class="field"><span>Events</span><${MultiSelect} options=${evOpts} value=${f.events} onChange=${(v) => set({ events: v })} allLabel="Any or none" searchable /></div>
         <div class="field"><span>Status</span><${MultiSelect} options=${STATUSES} value=${f.statuses} onChange=${(v) => set({ statuses: v })} allLabel="Any status" /></div>
         <div class="field"><span>Added by</span><${MultiSelect} options=${SOURCES} value=${f.sources} onChange=${(v) => set({ sources: v })} allLabel="Anyone" /></div>
-        <div class="field"><span>Location check</span><${MultiSelect} options=${GEO} value=${f.geo} onChange=${(v) => set({ geo: v })} allLabel="Any" /></div>
         <${Field} label="Search notes and names"><input class="input" type="search" value=${f.q} placeholder="outreach, gripper…" onInput=${(e) => set({ q: e.target.value })} /></${Field}>
         <div class="field" style="justify-content:flex-end"><span class="sr-only">Reset</span>
           <button class="btn" onClick=${() => setF({ ...DEFAULTS, groupBy: f.groupBy })} disabled=${!activeFilters && f.preset === 'term'}>Reset filters${activeFilters ? ` (${activeFilters})` : ''}</button></div>
@@ -245,7 +243,7 @@ export function Reports() {
           <td class="num">${fmtHours(hours(entryMs(e)), 2)}</td>
           <td>${activityById(e.activityId)?.name || html`<span class="muted">None</span>`}</td>
           <td class="nowrap">${subteamById(e.subteamId) ? html`<span class="row" style="gap:6px"><i style=${{ width: '8px', height: '8px', borderRadius: '50%', background: seriesColor(subteamById(e.subteamId).color) }}></i>${subteamLabel(e.subteamId)}</span>` : html`<span class="muted">None</span>`}</td>
-          <td><${StatusBadge} status=${e.status} />${e.source === 'lead' ? html` <span class="badge badge-plain">Lead</span>` : ''}${e.geo === 'off-site' ? html` <span class="badge badge-plain">Away</span>` : ''}</td>
+          <td><${StatusBadge} status=${e.status} />${e.source === 'lead' ? html` <span class="badge badge-plain">Lead</span>` : ''}</td>
           <td class="small" style="max-width:280px">${[e.note, e.outNote, e.fix?.reason].filter(Boolean).join(' / ')}</td>
           <td><button class="btn btn-sm btn-quiet btn-icon" aria-label=${'Edit ' + e.name + ' session'} onClick=${() => openEntryEditor(e)}><${Icon} name="edit" size=${16} /></button></td>
         </tr>`)}</tbody>

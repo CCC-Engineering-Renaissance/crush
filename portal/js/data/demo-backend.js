@@ -4,7 +4,7 @@ import { buildSeed, PERSONAS, VISITOR, SPACE_ICONS } from './demo-seed.js';
 import { descendants } from './tree.js';
 
 // Bumped whenever the sample data changes shape, so every browser starts over with the new set.
-const KEY = 'er-portal-demo-v7';
+const KEY = 'er-portal-demo-v8';
 const PERSONA_KEY = 'er-portal-demo-persona';
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
@@ -112,7 +112,7 @@ export function createDemoBackend() {
       await wait(250);
       if (coll('presence')[me.uid]) throw Object.assign(new Error('Already clocked in'), { code: 'permission-denied' });
       const id = uid('te'), now = new Date();
-      put('timeEntries', id, { uid: me.uid, name: me.name, start: now, end: null, status: 'open', source: 'clock', activityId: d.activityId || null, subteamId: d.subteamId || null, eventId: d.eventId || null, note: d.note || '', geo: d.geo || null, createdAt: now });
+      put('timeEntries', id, { uid: me.uid, name: me.name, start: now, end: null, status: 'open', source: 'clock', activityId: d.activityId || null, subteamId: d.subteamId || null, eventId: d.eventId || null, note: d.note || '', createdAt: now });
       put('presence', me.uid, { uid: me.uid, entryId: id, start: now, name: me.name, photoURL: me.photoURL || null, activityId: d.activityId || null, subteamId: d.subteamId || null });
       emit('timeEntries', 'presence');
       return id;
@@ -138,7 +138,7 @@ export function createDemoBackend() {
       const stamp = { editedBy: me.uid, editedAt: new Date() };
       let key = id;
       if (id) patch('timeEntries', id, { ...data, ...stamp });
-      else { key = uid('te'); put('timeEntries', key, { ...data, source: 'lead', status: 'complete', geo: null, createdAt: new Date(), ...stamp }); }
+      else { key = uid('te'); put('timeEntries', key, { ...data, source: 'lead', status: 'complete', createdAt: new Date(), ...stamp }); }
       if (clearPresenceOf) delete coll('presence')[clearPresenceOf];
       emit('timeEntries', 'presence');
       return key;

@@ -397,17 +397,11 @@ function SettingsAdmin() {
   const [f, setF] = useState(() => JSON.parse(JSON.stringify(settings)));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const lc = f.locationCheck || {};
-  const setLc = (patch) => setF({ ...f, locationCheck: { ...lc, ...patch } });
-  const here = () => navigator.geolocation?.getCurrentPosition(
-    (p) => { setLc({ lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6 }); toast(`Lab location set (accurate to about ${Math.round(p.coords.accuracy)} m).`); },
-    () => toast('Couldn’t get your location. Allow location for this site and try again.', { kind: 'bad' }), { enableHighAccuracy: true, timeout: 10000 });
   const save = async (e) => {
     e.preventDefault();
     const max = Math.round(Number(f.maxSessionHours));
     if (!(max >= 2 && max <= 16)) return setErr('Longest session should be between 2 and 16 hours.');
     if (f.termStart && f.termEnd && f.termEnd <= f.termStart) return setErr('The term has to end after it starts.');
-    if (lc.enabled && (lc.lat == null || lc.lng == null)) return setErr('Set the lab location before turning on the location check.');
     const feed = String(f.calendarFeedUrl || '').trim();
     if (feed && !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(feed)) {
       return setErr('The calendar feed address should look like https://script.google.com/macros/s/…/exec. Copy it from Deploy → Manage deployments in the script.');
@@ -417,7 +411,6 @@ function SettingsAdmin() {
       await api.saveSettings({
         clubName: f.clubName.trim(), meetingInfo: f.meetingInfo.trim(), termName: f.termName.trim(), termStart: f.termStart, termEnd: f.termEnd,
         termGoalHours: Number(f.termGoalHours) || 0, weeklyGoalHours: Number(f.weeklyGoalHours) || 0, maxSessionHours: max, calendarFeedUrl: feed,
-        locationCheck: { enabled: !!lc.enabled, mode: lc.mode === 'block' ? 'block' : 'flag', lat: lc.lat == null ? null : Number(lc.lat), lng: lc.lng == null ? null : Number(lc.lng), radiusM: Math.max(50, Number(lc.radiusM) || 250) },
         updatedBy: profile.uid,
       });
       api.log(profile, 'settings.save', 'Updated club settings');
@@ -444,17 +437,6 @@ function SettingsAdmin() {
       <p class="small muted" style="margin:0 0 14px">A session longer than this needs a lead’s approval. That catches forgotten clock-outs. If the Discord bot is set up, it also DMs anyone still clocked in past this.</p><div class="form-grid">
       <${Field} label="Longest session without approval (hours)"><input class="input" type="number" min="2" max="16" value=${f.maxSessionHours} onInput=${set('maxSessionHours')} /></${Field}>
     </div>
-      <label class="check" style="margin-top:16px"><input type="checkbox" checked=${!!lc.enabled} onChange=${(e) => setLc({ enabled: e.target.checked })} />
-        <span><b>Check that members are at the lab when they clock in</b><br /><span class="small muted">Uses the phone’s location once at clock-in. Only “at the lab” or “away” is saved, never the location itself. Someone determined can fake it, so treat it as a nudge.</span></span></label>
-      ${lc.enabled && html`<div class="form-grid" style="margin-top:14px">
-        <${Field} label="When someone is away from the lab"><select class="select" value=${lc.mode} onChange=${(e) => setLc({ mode: e.target.value })}><option value="flag">Let them clock in, flag it for leads</option><option value="block">Don’t let them clock in</option></select></${Field}>
-        <${Field} label="Distance that counts as at the lab (meters)"><input class="input" type="number" min="50" max="2000" value=${lc.radiusM} onInput=${(e) => setLc({ radiusM: e.target.value })} /></${Field}>
-        <div class="field full"><span>Lab location</span><div class="row wrap">
-          <input class="input" style="max-width:170px" type="number" step="any" placeholder="Latitude" value=${lc.lat ?? ''} onInput=${(e) => setLc({ lat: e.target.value === '' ? null : e.target.value })} aria-label="Latitude" />
-          <input class="input" style="max-width:170px" type="number" step="any" placeholder="Longitude" value=${lc.lng ?? ''} onInput=${(e) => setLc({ lng: e.target.value === '' ? null : e.target.value })} aria-label="Longitude" />
-          <button class="btn btn-sm" type="button" onClick=${here}><${Icon} name="mapPin" />Use my current location</button></div>
-          <small>Easiest: stand in the lab and tap “Use my current location”.</small></div>
-      </div>`}
     </section>
     <section class="panel panel-pad"><h2 style="margin:0 0 4px;font-size:16px">Calendar subscriptions</h2>
       <p class="small muted" style="margin:0 0 14px">Members get their own link for Google Calendar, Apple Calendar or Outlook under Calendar → Subscribe, showing club-wide events plus the subteams they pick. Paste the calendar-feed script’s web app address here (SETUP.md step 9). Leave it empty to keep subscriptions off.</p>

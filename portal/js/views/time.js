@@ -135,7 +135,6 @@ function SessionRow({ e }) {
       <div class="row wrap" style="gap:8px"><span class="title">${fmtRange(e.start, e.end)}</span>
         <span class="num small muted">${e.status === 'open' ? 'in progress' : fmtDuration(entryMs(e))}</span>
         ${e.status !== 'complete' && html`<${StatusBadge} status=${e.status} />`}
-        ${e.geo === 'off-site' && html`<span class="badge badge-plain" title="Clocked in away from the lab"><${Icon} name="mapPin" size=${12} />Away from lab</span>`}
         ${e.source === 'lead' && html`<span class="badge badge-plain">Added by a lead</span>`}</div>
       <div class="meta">${act ? act.name : 'No activity'}${sub ? html` <${Chip} color=${seriesColor(sub.color)}>${subteamLabel(sub)}</${Chip}>` : ''}</div>
       ${e.note && html`<div class="small" style="margin-top:4px">${e.note}</div>`}

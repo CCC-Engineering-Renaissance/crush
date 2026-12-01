@@ -139,7 +139,7 @@ export function buildSeed() {
     timeEntries['te-' + (++n)] = {
       uid: u.uid, name: u.name, start, end, status: 'complete', source: 'clock', activityId: act,
       subteamId: extra.subteamId !== undefined ? extra.subteamId : (activities[act]?.subteamId || sub), eventId: extra.eventId || null,
-      note: extra.note || '', outNote: extra.outNote || '', geo: null, createdAt: start, ...extra.more,
+      note: extra.note || '', outNote: extra.outNote || '', createdAt: start, ...extra.more,
     };
     return 'te-' + n;
   };
@@ -325,7 +325,7 @@ export function buildSeed() {
 
   const settings = {
     clubName: 'Engineering Renaissance', meetingInfo: 'Fridays, 5–7 PM in the engineering lab', termName: 'Fall 2026', termStart: '2026-08-10', termEnd: '2026-12-12',
-    termGoalHours: 40, weeklyGoalHours: 4, maxSessionHours: 10, locationCheck: { enabled: false, mode: 'flag', lat: null, lng: null, radiusM: 250 },
+    termGoalHours: 40, weeklyGoalHours: 4, maxSessionHours: 10,
   };
 
   const invites = { 'new.officer@example.com': { email: 'new.officer@example.com', role: 'lead', subteams: ['cd-marketing'], title: 'Social Media Lead', invitedBy: 'u-alex', invitedByName: 'Alex Rivera', createdAt: addDays(now, -1) } };

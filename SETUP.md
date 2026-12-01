@@ -307,12 +307,19 @@ Good to know:
 A space's **Google Drive folder** panel can list what changed lately in that folder and its subfolders:
 the file, who changed it and when, like "Power board schematic v3 · Edited by Zoe Park · 2 hours ago".
 The portal itself can only see the Drive files people pick, so a third small Apps Script does the
-looking. It runs under the account that owns the Firebase project and checks every 15 minutes.
+looking. It runs as the club Google account and checks every 15 minutes.
 
 1. Publish the latest **`firebase/firestore.rules`** first (Firestore → Rules → paste → Publish). They
    let members read this list for the spaces they can open.
-2. Signed in as the account that owns the Firebase project, open **script.google.com → New project**
-   and name it `ER portal Drive activity`.
+   - If the Firebase project belongs to a personal account rather than the club account, let the club
+     account save the list without owning the project. Signed in as the owner, open
+     **console.cloud.google.com → IAM & Admin → IAM → Grant access**, enter the club account and give it
+     two roles: **Cloud Datastore User** (read and write the portal's database) and **Service Usage
+     Consumer** (use the project's database service). It can't change the project's settings, rules or
+     billing.
+2. Signed in as the club account, open **script.google.com → New project** and name it
+   `ER portal Drive activity`. A private window signed in to only that account avoids Google picking
+   another account you're signed in to.
 3. Replace **Code.gs** with `drive-activity/Code.gs`. Then **Project Settings → Show "appsscript.json"
    manifest file in editor**, and replace `appsscript.json` with `drive-activity/appsscript.json`.
 4. **Project Settings → Script properties → Add script property:** `FIREBASE_PROJECT_ID`, your Project ID.
@@ -330,7 +337,11 @@ looking. It runs under the account that owns the Firebase project and checks eve
 Good to know:
 - It looks back 30 days and three subfolders deep, and keeps the latest 12 changes for each space.
 - File names and who changed them show to everyone who can open the space, even people who can't open
-  the files in Drive. It never reads what's inside the files.
+  the files in Drive, so only link folders meant for the team.
+- Its Drive permission is "See information about your Google Drive files": names, dates and who changed
+  them. It can't open, download or change any file.
+- Members never get the account's permissions. They only read the list the script saves. Don't share
+  the script project with anyone, because an editor could change what it does.
 - Run **stop** to turn it off.
 
 ---
@@ -357,9 +368,8 @@ Good to know:
 - **Injected scripts are blocked.** The portal page has a Content Security Policy that only allows
   code from this site and Google's sign-in, database and Drive services. Text members write is
   sanitized before it's shown.
-- **Optional location check.** Admin → Settings can check that people are at the lab when they
-  clock in. Only "at the lab / away" is saved, never the location. It's a nudge, not proof: a
-  determined person can fake their location.
+- **No location tracking.** The portal never asks for or stores anyone's location, and the rules
+  reject a session that tries to include one.
 
 ## Hardening (optional, do after everything works)
 

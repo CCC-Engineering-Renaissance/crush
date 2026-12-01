@@ -60,10 +60,10 @@ beforeEach(async () => {
 
 const as = (uid, email = `${uid}@example.com`) => env.authenticatedContext(uid, { email, email_verified: true }).firestore();
 
-function clockInBatch(db, uid, name, { start = serverTimestamp() } = {}) {
+function clockInBatch(db, uid, name, { start = serverTimestamp(), extra = {} } = {}) {
   const entry = doc(collection(db, 'timeEntries'));
   const b = writeBatch(db);
-  b.set(entry, { uid, name, start, end: null, status: 'open', source: 'clock', activityId: null, subteamId: null, eventId: null, note: '', geo: null, createdAt: serverTimestamp() });
+  b.set(entry, { uid, name, start, end: null, status: 'open', source: 'clock', activityId: null, subteamId: null, eventId: null, note: '', createdAt: serverTimestamp(), ...extra });
   b.set(doc(db, 'presence', uid), { uid, entryId: entry.id, start, name, photoURL: null, activityId: null, subteamId: null });
   return { b, entry };
 }
@@ -113,6 +113,16 @@ test('clock in uses the server clock and only once at a time', async () => {
   await assertFails(clockInBatch(db, 'mem', 'Mem Person').b.commit());
 });
 
+test('sessions can’t record a location', async () => {
+  const db = as('mem');
+  await assertFails(clockInBatch(db, 'mem', 'Mem Person', { extra: { geo: 'on-site' } }).b.commit());
+  await assertFails(clockInBatch(db, 'mem', 'Mem Person', { extra: { geo: null } }).b.commit());
+  await assertSucceeds(clockInBatch(db, 'mem', 'Mem Person').b.commit());
+  // An older session that has the field can still be approved, but not given a location.
+  await assertFails(updateDoc(doc(as('lead2'), 'timeEntries/leadfix'), { status: 'complete', geo: 'on-site', editedBy: 'lead2', editedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(as('lead2'), 'timeEntries/leadfix'), { status: 'complete', editedBy: 'lead2', editedAt: serverTimestamp() }));
+});
+
 test('nobody can clock in as someone else or under another name', async () => {
   await assertFails(clockInBatch(as('mem'), 'other2', 'Mem Person').b.commit());
   await assertFails(clockInBatch(as('mem'), 'mem', 'Admin Person').b.commit());
@@ -159,7 +169,7 @@ test('leads approve other people’s fixes but not their own; admins can', async
 });
 
 test('only leads add sessions for others, and edits are stamped', async () => {
-  const entry = { uid: 'mem', name: 'Mem Person', start: Timestamp.fromMillis(Date.now() - 3 * HOUR), end: Timestamp.fromMillis(Date.now() - HOUR), status: 'complete', source: 'lead', activityId: null, subteamId: null, eventId: null, note: '', outNote: '', geo: null, createdAt: serverTimestamp(), reviewNote: '' };
+  const entry = { uid: 'mem', name: 'Mem Person', start: Timestamp.fromMillis(Date.now() - 3 * HOUR), end: Timestamp.fromMillis(Date.now() - HOUR), status: 'complete', source: 'lead', activityId: null, subteamId: null, eventId: null, note: '', outNote: '', createdAt: serverTimestamp(), reviewNote: '' };
   await assertFails(addDoc(collection(as('mem'), 'timeEntries'), { ...entry, editedBy: 'mem', editedAt: serverTimestamp() }));
   await assertFails(addDoc(collection(as('lead'), 'timeEntries'), { ...entry, editedBy: 'someone-else', editedAt: serverTimestamp() }));
   await assertSucceeds(addDoc(collection(as('lead'), 'timeEntries'), { ...entry, editedBy: 'lead', editedAt: serverTimestamp() }));

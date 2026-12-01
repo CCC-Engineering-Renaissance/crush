@@ -12,7 +12,6 @@ export const DEFAULT_SETTINGS = {
   weeklyGoalHours: 4,
   maxSessionHours: 10,
   calendarFeedUrl: '',   // the calendar-feed script's web app address (SETUP.md step 9)
-  locationCheck: { enabled: false, mode: 'flag', lat: null, lng: null, radiusM: 250 },
 };
 
 const state = {

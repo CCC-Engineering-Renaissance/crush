@@ -34,26 +34,6 @@ export function Home() {
 // ───────── Clock panel ─────────
 function lastActivity() { try { return localStorage.getItem('er-last-activity') || ''; } catch { return ''; } }
 
-function distanceM(a, b) {
-  const R = 6371e3, toR = (x) => (x * Math.PI) / 180;
-  const dLat = toR(b.lat - a.lat), dLng = toR(b.lng - a.lng);
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-}
-function checkLocation(lc) {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) return resolve('unknown');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const d = distanceM({ lat: pos.coords.latitude, lng: pos.coords.longitude }, { lat: lc.lat, lng: lc.lng });
-        resolve(d <= (lc.radiusM || 250) + Math.min(pos.coords.accuracy || 0, 150) ? 'on-site' : 'off-site');
-      },
-      () => resolve('unknown'),
-      { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 },
-    );
-  });
-}
-
 export function ClockPanel({ events = [] }) {
   const { api, profile, settings, activities, presence } = useStore((s) => ({ api: s.api, profile: s.profile, settings: s.settings, activities: s.activities, presence: s.presence }));
   const mine = presence.find((p) => p.uid === profile.uid) || null;
@@ -82,22 +62,13 @@ export function ClockPanel({ events = [] }) {
   const clockIn = async () => {
     setBusy(true);
     try {
-      let geo = null;
-      const lc = settings.locationCheck || {};
-      if (lc.enabled && lc.lat != null && lc.lng != null) {
-        geo = await checkLocation(lc);
-        if (geo !== 'on-site' && lc.mode === 'block') {
-          toast(geo === 'unknown' ? 'Turn on location for this site to clock in. The club checks that you’re at the lab.' : 'You need to be at the lab to clock in.', { kind: 'bad', timeout: 7000 });
-          setBusy(false); return;
-        }
-      }
       const act = activityById(selectedAct);
       try { localStorage.setItem('er-last-activity', selectedAct); } catch { /* ignore */ }
       await api.clockIn({
         activityId: selectedAct || null,
         subteamId: act?.subteamId || profile.subteams?.[0] || null,
         eventId: current && linkEvent ? current.id : null,
-        note: note.trim(), geo,
+        note: note.trim(),
       }, profile);
       setNote('');
       toast(`Clocked in at ${fmtTime(new Date())}.`);
@@ -158,7 +129,6 @@ export function ClockPanel({ events = [] }) {
           <input class="input" value=${note} maxlength="500" placeholder="Anything leads should know" onInput=${(e) => setNote(e.target.value)} /></label>
         <button class="clock-btn in" onClick=${clockIn} disabled=${busy}><${Icon} name="play" />${busy ? 'Clocking in…' : 'Clock in'}</button>
       </div>
-      ${settings.locationCheck?.enabled && html`<p class="small" style="margin:12px 0 0;color:rgba(255,255,255,.7)"><${Icon} name="mapPin" size=${14} /> Clocking in checks that you’re at the lab. Your location isn’t saved.</p>`}
     `}
   </section>`;
 }

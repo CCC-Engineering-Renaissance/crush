@@ -28,7 +28,7 @@ export function Portal() {
   // Live club data every screen relies on.
   useEffect(() => {
     const offs = [
-      api.watchSettings((s) => setState({ settingsSaved: !!s, settings: { ...DEFAULT_SETTINGS, ...(s || {}), locationCheck: { ...DEFAULT_SETTINGS.locationCheck, ...(s?.locationCheck || {}) } } }), (e) => toastError(e, 'Couldn’t load club settings.')),
+      api.watchSettings((s) => setState({ settingsSaved: !!s, settings: { ...DEFAULT_SETTINGS, ...(s || {}) } }), (e) => toastError(e, 'Couldn’t load club settings.')),
       api.watchRefs(({ subteams, activities, spaces, subsidiaries }) => setState({
         subteams: subteams.filter((x) => !x.archived).sort(byOrder),
         activities: activities.sort(byOrder),

@@ -5,7 +5,7 @@ import { descendants } from './tree.js';
 
 const {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, limit,
-  onSnapshot, writeBatch, serverTimestamp, Timestamp, runTransaction,
+  onSnapshot, writeBatch, serverTimestamp, Timestamp, runTransaction, deleteField,
 } = fb;
 
 function plain(v) {
@@ -102,7 +102,8 @@ export function createFirebaseBackend(config) {
 
     // ── Settings & reference data ──
     watchSettings: (cb, onErr) => watch(ref('config', 'settings'), cb, onErr, true),
-    saveSettings: (data) => setDoc(ref('config', 'settings'), data, { merge: true }),
+    // Saving also clears the lab location left by the old location check, which was removed.
+    saveSettings: (data) => setDoc(ref('config', 'settings'), { ...data, locationCheck: deleteField() }, { merge: true }),
     watchRefs(cb, onErr) {
       const cur = { subteams: null, activities: null, spaces: null, subsidiaries: null };
       const emit = () => { if (Object.values(cur).every(Boolean)) cb({ ...cur }); };
@@ -137,7 +138,7 @@ export function createFirebaseBackend(config) {
       batch.set(entryRef, {
         uid: me.uid, name: me.name, start: serverTimestamp(), end: null, status: 'open', source: 'clock',
         activityId: d.activityId || null, subteamId: d.subteamId || null, eventId: d.eventId || null,
-        note: d.note || '', geo: d.geo || null, createdAt: serverTimestamp(),
+        note: d.note || '', createdAt: serverTimestamp(),
       });
       batch.set(ref('presence', me.uid), {
         uid: me.uid, entryId: entryRef.id, start: serverTimestamp(), name: me.name, photoURL: me.photoURL ?? null,
@@ -182,7 +183,7 @@ export function createFirebaseBackend(config) {
         batch.update(entryRef, { ...data, ...stamp });
       } else {
         entryRef = doc(col('timeEntries'));
-        batch.set(entryRef, { ...data, source: 'lead', status: 'complete', geo: null, createdAt: serverTimestamp(), ...stamp });
+        batch.set(entryRef, { ...data, source: 'lead', status: 'complete', createdAt: serverTimestamp(), ...stamp });
       }
       if (clearPresenceOf) batch.delete(ref('presence', clearPresenceOf));
       await batch.commit();
