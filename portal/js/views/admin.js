@@ -406,11 +406,15 @@ function SettingsAdmin() {
     if (feed && !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(feed)) {
       return setErr('The calendar feed address should look like https://script.google.com/macros/s/…/exec. Copy it from Deploy → Manage deployments in the script.');
     }
+    const altUrl = String(f.altClockUrl || '').trim(), altName = String(f.altClockName || '').trim();
+    if (altUrl && !/^https:\/\/\S+$/.test(altUrl)) return setErr('The other clock-in site’s link should start with https://.');
+    if (altUrl && !altName) return setErr('Give the other clock-in site a name for its button, like AVI.');
     setBusy(true); setErr('');
     try {
       await api.saveSettings({
         clubName: f.clubName.trim(), meetingInfo: f.meetingInfo.trim(), termName: f.termName.trim(), termStart: f.termStart, termEnd: f.termEnd,
         termGoalHours: Number(f.termGoalHours) || 0, weeklyGoalHours: Number(f.weeklyGoalHours) || 0, maxSessionHours: max, calendarFeedUrl: feed,
+        altClockUrl: altUrl, altClockName: altName.slice(0, 30),
         updatedBy: profile.uid,
       });
       api.log(profile, 'settings.save', 'Updated club settings');
@@ -437,6 +441,12 @@ function SettingsAdmin() {
       <p class="small muted" style="margin:0 0 14px">A session longer than this needs a lead’s approval. That catches forgotten clock-outs. If the Discord bot is set up, it also DMs anyone still clocked in past this.</p><div class="form-grid">
       <${Field} label="Longest session without approval (hours)"><input class="input" type="number" min="2" max="16" value=${f.maxSessionHours} onInput=${set('maxSessionHours')} /></${Field}>
     </div>
+      <h3 style="margin:20px 0 4px;font-size:14px">Another clock-in site</h3>
+      <p class="small muted" style="margin:0 0 12px">While members also clock in somewhere else, like AVI, a button next to Clock in on Home opens that site in a new tab. Leave the link empty to hide it.</p>
+      <div class="form-grid">
+        <${Field} label="Link"><input class="input" type="url" value=${f.altClockUrl || ''} onInput=${set('altClockUrl')} placeholder="https://…" /></${Field}>
+        <${Field} label="Name on the button"><input class="input" value=${f.altClockName || ''} onInput=${set('altClockName')} placeholder="AVI" maxlength="30" /></${Field}>
+      </div>
     </section>
     <section class="panel panel-pad"><h2 style="margin:0 0 4px;font-size:16px">Calendar subscriptions</h2>
       <p class="small muted" style="margin:0 0 14px">Members get their own link for Google Calendar, Apple Calendar or Outlook under Calendar → Subscribe, showing club-wide events plus the subteams they pick. Paste the calendar-feed script’s web app address here (SETUP.md step 9). Leave it empty to keep subscriptions off.</p>

@@ -475,6 +475,14 @@ p { text-wrap: pretty; }
 .clock-btn.out { background: #fff; color: var(--deep); }
 .clock-btn.out:hover { filter: brightness(.96); }
 .clock-btn svg { width: 20px; height: 20px; }
+/* Another clock-in site the club still uses (Admin → Settings): a quieter outlined link beside the button */
+.clock-alt {
+  min-height: 54px; padding: 0 20px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .38);
+  display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 600; font-size: 15px; text-decoration: none;
+  transition: background .15s, border-color .15s;
+}
+.clock-alt:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .62); }
+.clock-alt svg { width: 16px; height: 16px; opacity: .8; }
 .clock.stale { background: #5a3a07; }
 .clock .notice { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 14px; }
 @media (max-width: 600px) {

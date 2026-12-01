@@ -93,6 +93,11 @@ export function ClockPanel({ events = [] }) {
 
   if (stale) return html`<${StaleSession} mine=${mine} />`;
 
+  // Another clock-in site the club still uses (Admin → Settings), opened beside ours in a new tab
+  const altUrl = /^https:\/\/\S+$/.test(settings.altClockUrl || '') ? settings.altClockUrl : '';
+  const alt = (verb) => altUrl && html`<a class="clock-alt" href=${altUrl} target="_blank" rel="noopener noreferrer">
+    ${verb} on ${settings.altClockName || 'the other site'}<${Icon} name="external" /><span class="sr-only"> (opens in a new tab)</span></a>`;
+
   const t = clockParts(elapsed);
   const digits = (s) => s.split('').map((ch, i) => html`<span key=${i} class=${ch === ':' ? 'sep' : ''}>${ch}</span>`);
   const act = mine ? activityById(mine.activityId) : null;
@@ -111,6 +116,7 @@ export function ClockPanel({ events = [] }) {
         <label class="field" style="flex:1;min-width:220px"><span>What did you get done? (optional)</span>
           <input class="input" value=${outNote} maxlength="500" placeholder="Tapped the frame plates, tested the gripper…" onInput=${(e) => setOutNote(e.target.value)} /></label>
         <button class="clock-btn out" onClick=${clockOut} disabled=${busy}><${Icon} name="stop" />${busy ? 'Clocking out…' : 'Clock out'}</button>
+        ${alt('Clock out')}
       </div>`
     : html`
       <div style="margin-top:14px">
@@ -128,6 +134,7 @@ export function ClockPanel({ events = [] }) {
         <label class="field" style="flex:1;min-width:220px"><span>Note (optional)</span>
           <input class="input" value=${note} maxlength="500" placeholder="Anything leads should know" onInput=${(e) => setNote(e.target.value)} /></label>
         <button class="clock-btn in" onClick=${clockIn} disabled=${busy}><${Icon} name="play" />${busy ? 'Clocking in…' : 'Clock in'}</button>
+        ${alt('Clock in')}
       </div>
     `}
   </section>`;

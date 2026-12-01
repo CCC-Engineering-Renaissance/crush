@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS = {
   weeklyGoalHours: 4,
   maxSessionHours: 10,
   calendarFeedUrl: '',   // the calendar-feed script's web app address (SETUP.md step 9)
+  altClockUrl: '',       // another clock-in site members still use (like AVI); Home links to it beside Clock in
+  altClockName: '',
 };
 
 const state = {
