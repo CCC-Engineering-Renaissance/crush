@@ -129,7 +129,7 @@ p { text-wrap: pretty; }
 #content:focus-visible { box-shadow: none; }
 
 .boot { min-height: 100vh; display: grid; place-items: center; background: var(--g-bg); }
-.boot img { width: 56px; height: 56px; opacity: .9; animation: breathe 1.6s ease-in-out infinite; }
+.boot img { width: 56px; height: 56px; object-fit: contain; opacity: .9; animation: breathe 1.6s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: .45; transform: scale(.96); } }
 
 /* ───────── App frame ───────── */
@@ -155,7 +155,7 @@ p { text-wrap: pretty; }
   scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent;
 }
 .wordmark { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; text-decoration: none; color: #fff; }
-.wordmark img { width: 34px; height: 34px; object-fit: contain; }
+.wordmark img { width: 34px; height: 34px; object-fit: contain; flex: none; }
 .wordmark b { display: block; font-weight: 700; font-size: 14.5px; line-height: 1.2; letter-spacing: -.01em; }
 .wordmark small { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.25; color: var(--rail-dim); }
 
@@ -259,7 +259,7 @@ p { text-wrap: pretty; }
   .topbar .title { font-weight: 600; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar button { background: none; border: 0; color: #fff; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
   .topbar button:hover { background: rgba(255,255,255,.08); }
-  .topbar img { width: 28px; height: 28px; }
+  .topbar img { width: 30px; height: 30px; object-fit: contain; flex: none; }
   .tabbar {
     display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
@@ -810,7 +810,7 @@ p { text-wrap: pretty; }
 }
 .gate-top { display: flex; align-items: center; padding: 20px clamp(20px, 4vw, 48px) 0; }
 .gate-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--g-ink); text-decoration: none; border-radius: 8px; padding: 4px 6px 4px 0; }
-.gate-brand img { width: 32px; height: 32px; object-fit: contain; }
+.gate-brand img { width: 32px; height: 32px; object-fit: contain; flex: none; }
 .gate-brand b { display: block; font-weight: 700; font-size: 15px; line-height: 1.2; letter-spacing: -.01em; }
 .gate-brand small { display: block; font-size: 13px; line-height: 1.25; color: var(--g-muted); }
 .gate-hero {
