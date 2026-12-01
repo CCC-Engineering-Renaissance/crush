@@ -396,8 +396,12 @@ function avatarUrl_(user, member, guildId) {
 
 // ───────── Discord ─────────
 
+// Discord wants bots to say who they are. Without this, Apps Script's own user agent (which starts like a web
+// browser's) gets some requests turned away with 403 "internal network error" (code 40333).
+var USER_AGENT = 'DiscordBot (https://engineeringrenaissance.org, 1.0)';
+
 function discordRequest_(cfg, method, body) {
-  var req = { method: method, headers: { Authorization: 'Bot ' + cfg.token }, muteHttpExceptions: true };
+  var req = { method: method, headers: { Authorization: 'Bot ' + cfg.token, 'User-Agent': USER_AGENT }, muteHttpExceptions: true };
   if (body !== undefined) { req.contentType = 'application/json'; req.payload = JSON.stringify(body); }
   return req;
 }
