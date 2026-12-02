@@ -267,6 +267,23 @@ service cloud.firestore {
       return d.keys().hasOnly(['uid', 'subteams', 'everything', 'createdAt', 'updatedAt'])
         && d.uid == uid() && d.subteams is list && d.subteams.size() <= 40 && d.everything is bool;
     }
+    // Weekly availability, When2meet style. A week is 336 '0'/'1' characters: 7 days from Monday ×
+    // 48 half hours. "usual" repeats every week; "weeks" holds weeks that are different, keyed by their
+    // Monday (2026-12-07). Every active member sees who's free when; each member writes only their own.
+    function weekSlots(v) { return v is string && v.matches('[01]{336}'); }
+    function validAvailability(d) {
+      return d.keys().hasOnly(['uid', 'usual', 'weeks', 'updatedAt'])
+        && d.uid == uid() && weekSlots(d.usual) && d.updatedAt == request.time
+        && d.weeks is map && d.weeks.size() <= 8
+        && d.weeks.keys().join(',').matches('([0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*)?')
+        && d.weeks.values().join(',').matches('([01]{336}(,[01]{336})*)?');
+    }
+    match /availability/{userId} {
+      allow read: if active();
+      allow create, update: if active() && userId == uid() && validAvailability(incoming());
+      allow delete: if signedIn() && (userId == uid() || admin());
+    }
+
     match /calendarFeeds/{key} {
       allow read: if signedIn() && resource.data.uid == uid();
       allow create: if active() && key.matches('[A-Za-z0-9]{32}') && validFeed(incoming());

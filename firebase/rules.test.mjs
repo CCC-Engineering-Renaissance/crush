@@ -371,3 +371,28 @@ test('settings: members read, only admins write', async () => {
   await assertFails(setDoc(doc(as('lead'), 'config/settings'), { maxSessionHours: 99 }));
   await assertSucceeds(setDoc(doc(as('admin'), 'config/settings'), { maxSessionHours: 12 }, { merge: true }));
 });
+
+test('availability: members save only their own week, in the right shape; active members read everyone’s', async () => {
+  const week = (free) => Array.from({ length: 336 }, (_, i) => (free.includes(i) ? '1' : '0')).join('');
+  const good = { uid: 'mem', usual: week([36, 37, 38]), weeks: { '2026-12-07': week([40]) }, updatedAt: serverTimestamp() };
+  const mem = env.authenticatedContext('mem').firestore();
+  await assertSucceeds(setDoc(doc(mem, 'availability/mem'), good));
+  await assertSucceeds(setDoc(doc(mem, 'availability/mem'), { ...good, weeks: {} }));
+  // Someone else's, a short week, a stray letter, a bad week key, an extra field, too many changed weeks
+  await assertFails(setDoc(doc(mem, 'availability/other'), { ...good, uid: 'other' }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, usual: week([]).slice(1) }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, usual: 'x' + week([]).slice(1) }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, weeks: { 'next week': week([1]) } }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, weeks: { '2026-12-07': week([1]) + '0' } }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, note: 'dentist' }));
+  const nine = Object.fromEntries(Array.from({ length: 9 }, (_, k) => [`2027-01-${String(k + 10).padStart(2, '0')}`, week([])]));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, weeks: nine }));
+  await assertFails(setDoc(doc(mem, 'availability/mem'), { ...good, updatedAt: Timestamp.fromMillis(0) }));
+  // Reading: active members yes, a pending applicant no
+  await assertSucceeds(getDocs(collection(env.authenticatedContext('other').firestore(), 'availability')));
+  await assertFails(getDoc(doc(env.authenticatedContext('pend').firestore(), 'availability/mem')));
+  // Clearing: yourself or an admin
+  await assertFails(deleteDoc(doc(env.authenticatedContext('other').firestore(), 'availability/mem')));
+  await assertSucceeds(deleteDoc(doc(env.authenticatedContext('admin').firestore(), 'availability/mem')));
+});
+

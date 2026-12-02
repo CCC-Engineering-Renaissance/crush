@@ -98,6 +98,17 @@ export function createFirebaseBackend(config) {
         await batch.commit();
       }
     },
+    // ── Availability: when each member is free, When2meet style (lib/availability.js) ──
+    async getAvailability(uid) { const s = await getDoc(ref('availability', uid)); return s.exists() ? fromSnap(s) : null; },
+    // Everyone's, or just these people's ("in" takes 30 at a time)
+    async listAvailability(uids) {
+      if (!uids) return list(await getDocs(col('availability')));
+      const out = [];
+      for (let i = 0; i < uids.length; i += 30) out.push(...list(await getDocs(query(col('availability'), where('uid', 'in', uids.slice(i, i + 30))))));
+      return out;
+    },
+    saveAvailability: (uid, a) => setDoc(ref('availability', uid), { uid, usual: a.usual, weeks: a.weeks || {}, updatedAt: serverTimestamp() }),
+    clearAvailability: (uid) => deleteDoc(ref('availability', uid)),
     async listInvites() { return list(await getDocs(col('invites'))); },
     saveInvite: (inv, me) => setDoc(ref('invites', inv.email.toLowerCase()), inviteDoc(inv, me)),
     // A roster from a CSV file, CHUNK invites per batch

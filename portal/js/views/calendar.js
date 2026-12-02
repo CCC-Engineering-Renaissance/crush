@@ -230,12 +230,14 @@ function EventDetail({ e, close }) {
 }
 
 // ── Event editor (leads) ──
-export function openEventEditor(e) { openModal((close) => html`<${EventEditor} e=${e} close=${close} />`); }
-function EventEditor({ e, close }) {
+// e: the event to edit, or null for a new one. preset: a new event's start, end, title, type and subteams.
+export function openEventEditor(e, preset = null) { openModal((close) => html`<${EventEditor} e=${e} preset=${preset} close=${close} />`); }
+function EventEditor({ e, preset, close }) {
   const { api, profile, subteams } = useStore((s) => ({ api: s.api, profile: s.profile, subteams: s.subteams }));
-  const s0 = e ? new Date(e.start) : (() => { const d = addDays(startOfDay(new Date()), 1); d.setHours(17, 0, 0, 0); return d; })();
-  const e0 = e ? new Date(e.end) : new Date(s0.getTime() + 2 * 3600e3);
-  const [f, setF] = useState({ title: e?.title || '', type: e?.type || 'meeting', date: isoDate(s0), start: timeInput(s0), end: timeInput(e0), location: e?.location || '', description: e?.description || '', subteams: e?.subteams || [], repeatUntil: '' });
+  const d0 = e || preset || {};
+  const s0 = d0.start ? new Date(d0.start) : (() => { const d = addDays(startOfDay(new Date()), 1); d.setHours(17, 0, 0, 0); return d; })();
+  const e0 = d0.end ? new Date(d0.end) : new Date(s0.getTime() + 2 * 3600e3);
+  const [f, setF] = useState({ title: d0.title || '', type: d0.type || 'meeting', date: isoDate(s0), start: timeInput(s0), end: timeInput(e0), location: d0.location || '', description: d0.description || '', subteams: d0.subteams || [], repeatUntil: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (ev) => setF({ ...f, [k]: ev.target.value });

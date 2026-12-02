@@ -335,5 +335,30 @@ export function buildSeed() {
     'au-3': { at: new Date(now.getTime() - 3 * 3600e3), actorUid: null, actorName: 'Discord bot', action: 'announcement.discord', summary: 'Posted “Pool test this Saturday” from #controls-systems for Manips and Controls systems (sent by Priya Natarajan)', targetType: 'announcement', targetId: 'an-2' },
   };
 
-  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings }, invites, audit, driveActivity };
+  const availability = demoAvailability(Object.keys(users));
+  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings }, invites, audit, driveActivity, availability };
+}
+
+// Sample weeks: classes on a Monday-Wednesday-Friday or Tuesday-Thursday pattern, free most afternoons and
+// evenings after them, some weekend time. Two members haven't set theirs, so the page shows that case.
+export function demoAvailability(uids) {
+  const r = rng(20261201);
+  const out = {};
+  const half = (h) => h * 2;
+  uids.filter((u) => !['u-isabella', 'u-samuel', 'u-ryan', 'u-grace', 'u-visitor'].includes(u)).forEach((uid) => {
+    const chars = Array(336).fill('0');
+    const mwf = r() < 0.5;
+    for (let day = 0; day < 7; day++) {
+      const weekend = day >= 5;
+      const classDay = !weekend && ((day % 2 === 0) === mwf);
+      let from = weekend ? half(10 + Math.floor(r() * 3)) : half(classDay ? 14 + Math.floor(r() * 3) : 11 + Math.floor(r() * 3));
+      let to = weekend ? from + half(2 + Math.floor(r() * 4)) : half(19 + Math.floor(r() * 4));
+      if (weekend && r() < 0.35) continue; // some weekends off
+      if (!weekend && r() < 0.15) { from = half(17); to = half(21); } // work shifts: evenings only
+      if (!weekend && r() < 0.2) from += 1; // a few start on the half hour
+      for (let k = from; k < Math.min(to, 46); k++) chars[day * 48 + k] = '1';
+    }
+    out[uid] = { uid, usual: chars.join(''), weeks: {}, updatedAt: new Date() };
+  });
+  return out;
 }

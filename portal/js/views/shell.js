@@ -16,6 +16,7 @@ import { Members, MemberProfile, EditProfile } from './members.js';
 import { SpacesIndex, SpaceHome, PageView, openNewSpace } from './spaces.js';
 import { canInstall, openInstallSheet } from './install.js';
 import { Admin } from './admin.js';
+import { MyAvailability, SpaceAvailability } from './availability.js';
 
 const ROLE_LABEL = { admin: 'Admin', lead: 'Lead', member: 'Member' };
 
@@ -86,7 +87,9 @@ function resolve(route, lead, admin) {
     case 'members': return b ? [MemberProfile, { uid: b }, 'Member'] : [Members, {}, 'Members'];
     case 'profile': return [EditProfile, {}, 'Your profile'];
     case 'spaces': return [SpacesIndex, {}, 'Spaces'];
-    case 's': return c === 'board' ? [Board, { spaceId: b }, 'Task board'] : [SpaceHome, { spaceId: b }, 'Space'];
+    case 'availability': return [MyAvailability, {}, 'Your week'];
+    case 's': return c === 'board' ? [Board, { spaceId: b }, 'Task board']
+      : c === 'availability' ? [SpaceAvailability, { spaceId: b }, 'Availability'] : [SpaceHome, { spaceId: b }, 'Space'];
     case 'p': return [PageView, { pageId: b }, 'Page'];
     case 'admin': return admin ? [Admin, { tab: b || 'members' }, 'Admin'] : [NotFound, {}, 'Not found'];
     default: return [NotFound, {}, 'Not found'];
@@ -269,11 +272,13 @@ function Palette() {
       { label: 'Tasks', to: '/tasks', icon: 'tasks', kind: 'Go to' },
       { label: 'Members', to: '/members', icon: 'users', kind: 'Go to' },
       { label: 'Your profile', to: '/profile', icon: 'user', kind: 'Go to' },
+      { label: 'Your week (when you’re free)', to: '/availability', icon: 'clock', kind: 'Go to' },
       admin && { label: 'Admin', to: '/admin', icon: 'shield', kind: 'Go to' },
     ].filter(Boolean);
     const sp = spaces.flatMap((s) => [
       { label: spaceLabel(s), to: '/s/' + s.id, space: s, kind: 'Space' },
       { label: `${spaceLabel(s)} task board`, to: `/s/${s.id}/board`, icon: 'board', kind: 'Board' },
+      ...(s.subteamId ? [{ label: `When ${spaceLabel(s)} is free`, to: `/s/${s.id}/availability`, icon: 'clock', kind: 'Availability' }] : []),
       ...(contents[s.id]?.tree || []).map((n) => ({ label: n.title, to: '/p/' + n.id, icon: 'page', kind: '#' + spaceLabel(s), emoji: n.icon })),
     ]);
     const people = (members || []).map((m) => ({ label: m.name, to: '/members/' + m.uid, icon: 'user', kind: 'Member' }));

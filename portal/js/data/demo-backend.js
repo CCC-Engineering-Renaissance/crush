@@ -1,6 +1,6 @@
 // Demo backend: the same API as firebase-backend.js, backed by sample data kept in this
 // browser only (localStorage). Used before Firebase is set up, and for trying things safely.
-import { buildSeed, PERSONAS, VISITOR, SPACE_ICONS } from './demo-seed.js';
+import { buildSeed, PERSONAS, VISITOR, SPACE_ICONS, demoAvailability } from './demo-seed.js';
 import { descendants } from './tree.js';
 
 // Bumped whenever the sample data changes shape, so every browser starts over with the new set.
@@ -20,9 +20,15 @@ const inviteDoc = (inv, me) => ({
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return addIcons(JSON.parse(raw, (k, v) => (typeof v === 'string' && ISO.test(v) ? new Date(v) : v)));
+    if (raw) return addAvailability(addIcons(JSON.parse(raw, (k, v) => (typeof v === 'string' && ISO.test(v) ? new Date(v) : v))));
   } catch { /* storage blocked or corrupt: start fresh */ }
   return null;
+}
+
+// Sample data saved before availability existed gets sample weeks for its members.
+function addAvailability(db) {
+  if (!db.availability) db.availability = demoAvailability(Object.keys(db.users || {}));
+  return db;
 }
 
 // Sample data saved before spaces had icons gets them, keeping everything the visitor changed.
@@ -100,6 +106,10 @@ export function createDemoBackend() {
     async saveInvite(inv, me) { await wait(); put('invites', inv.email.toLowerCase(), inviteDoc(inv, me)); emit('invites'); },
     async importInvites(invites, me) { await wait(); invites.forEach((inv) => put('invites', inv.email.toLowerCase(), inviteDoc(inv, me))); emit('invites'); },
     async deleteInvite(email) { await wait(); delete coll('invites')[email.toLowerCase()]; emit('invites'); },
+    async getAvailability(uid) { await wait(40); return one('availability', uid); },
+    async listAvailability(uids) { await wait(); return rows('availability').filter((a) => !uids || uids.includes(a.uid)); },
+    async saveAvailability(uid, a) { await wait(); put('availability', uid, { uid, usual: a.usual, weeks: a.weeks || {}, updatedAt: new Date() }); emit('availability'); },
+    async clearAvailability(uid) { await wait(); delete coll('availability')[uid]; emit('availability'); },
 
     watchSettings: (cb) => watch(['config'], () => one('config', 'settings'), cb),
     async saveSettings(data) { await wait(); patch('config', 'settings', data); emit('config'); },

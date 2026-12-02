@@ -45,6 +45,8 @@
   --focus-ring: #273784;
   --focus-halo: rgba(39, 55, 132, .2);
   --ok: #3F7A12;     --ok-bg: #EAF4DC;
+  --avail: #4C8F22;  /* a half hour marked free on your week */
+  --heat: #273784;   /* how many people are free: mixed into the panel color */
   --warn: #9A5B00;   --warn-bg: #FFF1D6;
   --bad: #B3261E;    --bad-bg: #FBE7E5;
   --info: #155E78;   --info-bg: #DFF3FA;
@@ -90,6 +92,8 @@
   --focus-ring: #93A3F2;
   --focus-halo: rgba(147, 163, 242, .28);
   --ok: #A9D66A;     --ok-bg: rgba(152, 199, 65, .14);
+  --avail: #79B13F;
+  --heat: #7B8FF0;
   --warn: #F2B85C;   --warn-bg: rgba(242, 184, 92, .14);
   --bad: #FF8A80;    --bad-bg: rgba(255, 138, 128, .13);
   --info: #74D3F0;   --info-bg: rgba(44, 181, 222, .14);
@@ -1061,3 +1065,56 @@ article.is-hidden { border-style: dashed; background: var(--panel-2); }
 .import-bad { color: var(--bad); font-weight: 600; margin-top: 2px; }
 .import-note { color: var(--warn); margin-top: 2px; }
 @media (max-width: 560px) { .import-help dl { grid-template-columns: 1fr; gap: 2px; } .import-help dd { margin-bottom: 8px; } }
+
+/* ───────── Availability: your week and when a subteam is free (views/availability.js) ───────── */
+.avail-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.avail-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.week-nav { display: flex; align-items: center; gap: 8px; }
+.week-label { min-width: 190px; text-align: center; }
+.avail-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.avail-side { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 1000px) {
+  .avail-layout { grid-template-columns: minmax(0, 1fr); }
+  .avail-side .slot-panel { order: -1; }
+}
+.wk-wrap { overflow-x: auto; }
+.wk { width: 100%; min-width: 300px; border-collapse: separate; border-spacing: 0; table-layout: fixed; user-select: none; -webkit-user-select: none; }
+.wk thead th { padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--text-2); text-align: center; }
+.wk .wk-dn, .wk .wk-dd { display: block; }
+.wk .wk-dd { font-weight: 400; color: var(--text-3); }
+.wk-corner, .wk .wk-time { width: 50px; }
+.wk .wk-corner { background: none; border: 0; }
+.wk .wk-time { padding: 0 8px 0 0; font-size: 11px; font-weight: 500; line-height: 1; color: var(--text-3); text-align: right; vertical-align: top; white-space: nowrap; }
+.wk tbody tr.hour .wk-time { position: relative; top: -5px; }
+.wk td { height: 15px; padding: 0; background: var(--panel-2); border-left: 1px solid var(--line); }
+.wk td:last-child { border-right: 1px solid var(--line); }
+.wk tr.hour td { border-top: 1px solid var(--line-2); }
+.wk tr.half td { border-top: 1px dashed var(--line); }
+.wk tbody tr:last-child td { border-bottom: 1px solid var(--line-2); }
+.wk td:focus { outline: none; }
+.wk td:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.wk-edit td { cursor: pointer; touch-action: none; }
+@media (pointer: coarse) { .wk-edit td { height: 20px; } }
+.wk-edit td.on { background: var(--avail); }
+.wk-edit td.on + td.on { border-left-color: color-mix(in oklab, var(--avail) 70%, var(--panel)); }
+.wk-heat td { cursor: default; }
+.wk-heat td.past { opacity: .4; }
+.wk-heat td.picked { box-shadow: inset 0 0 0 2px var(--text); }
+.wk-heat td.all, .heat-legend i.all { background-image: radial-gradient(circle, var(--panel) 0 1.6px, transparent 2px); background-size: 100% 100%; }
+.heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--text-3); }
+.heat-legend i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; }
+.heat-legend span:first-child { margin-right: 2px; }
+.heat-legend i.all + span { margin-left: 2px; }
+.best-panel .panel-head { flex-wrap: wrap; gap: 8px; }
+.best-list { list-style: none; margin: 0; padding: 0; }
+.best-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.best-list li:first-child { border-top: 0; padding-top: 4px; }
+.best-list .grow > * { display: block; }
+.best-list .grow > b + .muted { display: inline; margin-left: 6px; }
+.ok-text { color: var(--ok); }
+.people-inline-group { margin-bottom: 12px; }
+.people-inline { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; }
+.people-inline a { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); text-decoration: none; }
+.people-inline a:hover { text-decoration: underline; }
+.week-nudge { margin-top: 16px; align-items: center; flex-wrap: wrap; }
+

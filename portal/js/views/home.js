@@ -8,6 +8,7 @@ import {
 } from '../lib/time.js';
 import { Markdown, plural } from '../lib/text.js';
 import { Contours, useTitle } from './common.js';
+import { WeekNudge } from './availability.js';
 
 export function Home() {
   useTitle('Home');
@@ -18,6 +19,7 @@ export function Home() {
   return html`<div class="content">
     <h1 class="sr-only">Home</h1>
     <${ClockPanel} events=${events.data || []} />
+    <${WeekNudge} />
     <div class="grid-2" style="margin-top:16px">
       <${HoursPanel} />
       <${LabPanel} />

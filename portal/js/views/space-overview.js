@@ -6,6 +6,7 @@ import { useStore, subteamById, isLead } from '../lib/store.js';
 import { href } from '../lib/router.js';
 import { isoDate, addDays, startOfDay, fmtDate, fmtTime, relTime } from '../lib/time.js';
 import { COLUMNS, useMembers, dueLabel } from './tasks.js';
+import { TeamAvailability } from './availability.js';
 
 const SOON_DAYS = 14;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -69,7 +70,7 @@ export function SpaceTasks({ space, canEdit }) {
 export function SpaceTeam({ space }) {
   const team = subteamById(space.subteamId);
   if (!team) return null;
-  return html`<${TeamEvents} space=${space} team=${team} /><${TeamWorking} space=${space} team=${team} /><${TeamPeople} space=${space} team=${team} />`;
+  return html`<${TeamEvents} space=${space} team=${team} /><${TeamAvailability} space=${space} team=${team} /><${TeamWorking} space=${space} team=${team} /><${TeamPeople} space=${space} team=${team} />`;
 }
 
 function TeamEvents({ space, team }) {

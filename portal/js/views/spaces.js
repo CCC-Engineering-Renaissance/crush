@@ -68,6 +68,7 @@ export function SpaceHome({ spaceId }) {
       <div class="actions">
         ${editable && html`<button class="btn btn-primary" onClick=${() => openNewPage(space, null)}><${Icon} name="plus" />New page</button>`}
         <a class="btn" href=${href(`/s/${space.id}/board`)}><${Icon} name="board" />Task board</a>
+        ${subteamById(space.subteamId) && html`<a class="btn" href=${href(`/s/${space.id}/availability`)}><${Icon} name="clock" />When we’re free</a>`}
         ${isAdmin(profile) && html`<button class="btn" onClick=${() => openSpaceAccess(space)}><${Icon} name="users" />Who can open it</button>`}
         ${isLead(profile) && html`<button class="btn btn-icon" aria-label="Space settings" title="Space settings" onClick=${() => openSpaceSettings(space)}><${Icon} name="sliders" /></button>`}
       </div>
