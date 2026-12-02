@@ -9,6 +9,7 @@ import {
 import { Markdown, plural } from '../lib/text.js';
 import { useTitle } from './common.js';
 import { ClockArt } from './bull-art.js';
+import { THEMES, themeFor } from '../art/clock-themes.js';
 import { WeekNudge } from './availability.js';
 
 export function Home() {
@@ -106,8 +107,11 @@ export function ClockPanel({ events = [] }) {
   const act = mine ? activityById(mine.activityId) : null;
   const visibleActs = showAll ? activities.filter((a) => !a.archived) : myActs.slice(0, 7);
 
-  return html`<section class="clock" aria-label="Time clock" data-tour="clock">
-    <${ClockArt} on=${!!mine} />
+  // The art and the panel's colour follow the kind of work: what you clocked in on, or what's picked
+  const theme = themeFor((mine ? act : activityById(selectedAct))?.name);
+
+  return html`<section class="clock" aria-label="Time clock" data-tour="clock" style=${{ '--panel-bg': THEMES[theme].bg }}>
+    <${ClockArt} on=${!!mine} theme=${theme} />
     <p class="greet">${greeting()}, ${profile.name.split(' ')[0]}</p>
     <div class="state">${mine
       ? html`<span class="dot live"></span>Clocked in since ${fmtTime(mine.start)}${act ? ` on ${act.name}` : ''}`

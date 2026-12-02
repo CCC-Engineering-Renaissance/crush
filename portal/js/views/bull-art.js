@@ -39,10 +39,11 @@ export function BullArt() {
   </div>`;
 }
 
-// Home's clock panel: ASCII rain behind it, and the bull popping up in the corner on clock-in
-// (js/art/clock-rain.js). The pause button stops the motion and is remembered on this device.
+// Home's clock panel: a scene for the kind of work picked (rain, circuits, a blueprint…) and the bull
+// popping up in the corner on clock-in (js/art/clock-rain.js, js/art/clock-themes.js). The pause button
+// stops the motion and is remembered on this device.
 const CLOCK_PAUSE_KEY = 'er-clock-art-paused';
-export function ClockArt({ on = false }) {
+export function ClockArt({ on = false, theme = 'general' }) {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const art = useRef(null);
@@ -50,10 +51,11 @@ export function ClockArt({ on = false }) {
   const [paused, setPaused] = useState(() => { try { return localStorage.getItem(CLOCK_PAUSE_KEY) === '1'; } catch { return false; } });
   useEffect(() => {
     if (!window.ResizeObserver || !window.IntersectionObserver) return undefined;
-    art.current = createClockArt(wrap.current, canvas.current, { reduce, paused, on });
+    art.current = createClockArt(wrap.current, canvas.current, { reduce, paused, on, theme });
     return () => { art.current && art.current.destroy(); art.current = null; };
   }, [reduce]);
   useEffect(() => { art.current && art.current.setClockedIn(on); }, [on]);
+  useEffect(() => { art.current && art.current.setTheme(theme); }, [theme]);
   const toggle = () => {
     const next = !paused;
     setPaused(next);
