@@ -45,7 +45,7 @@ function decode(map) {
 
 // Average the classes under each character cell. How much ink a cell holds picks the
 // character; the strongest class picks the colour (thin black and coloured outlines win).
-function sampleLogo(map, cols, rows) {
+export function sampleLogo(map, cols, rows) {
   const g = decode(map);
   const ch = new Uint8Array(cols * rows);
   const cl = new Uint8Array(cols * rows);

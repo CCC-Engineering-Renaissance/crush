@@ -7,7 +7,8 @@ import {
   entryMs, hours, fmtHours, toLocalInput, fromLocalInput, HOUR, fmtShortDate, fmtMonShort, isoDate,
 } from '../lib/time.js';
 import { Markdown, plural } from '../lib/text.js';
-import { Contours, useTitle } from './common.js';
+import { useTitle } from './common.js';
+import { ClockArt } from './bull-art.js';
 import { WeekNudge } from './availability.js';
 
 export function Home() {
@@ -106,7 +107,7 @@ export function ClockPanel({ events = [] }) {
   const visibleActs = showAll ? activities.filter((a) => !a.archived) : myActs.slice(0, 7);
 
   return html`<section class="clock" aria-label="Time clock" data-tour="clock">
-    <${Contours} cx=${880} cy=${80} rings=${10} step=${70} />
+    <${ClockArt} on=${!!mine} />
     <p class="greet">${greeting()}, ${profile.name.split(' ')[0]}</p>
     <div class="state">${mine
       ? html`<span class="dot live"></span>Clocked in since ${fmtTime(mine.start)}${act ? ` on ${act.name}` : ''}`
@@ -165,7 +166,7 @@ function StaleSession({ mine }) {
     } catch (ex) { toastError(ex, 'That didn’t go through. Try again.'); setBusy(false); }
   };
   return html`<section class="clock stale" aria-label="Fix your last session" data-tour="clock">
-    <${Contours} cx=${880} cy=${80} rings=${10} step=${70} />
+    <${ClockArt} />
     <p class="greet">${greeting()}, ${profile.name.split(' ')[0]}</p>
     <div class="state"><${Icon} name="alert" size=${18} />You’re still clocked in from ${fmtDateTime(start)}</div>
     <p class="sub" style="margin:10px 0 0;max-width:60ch">Sessions longer than ${settings.maxSessionHours} hours need a lead’s OK. Tell us when you actually left and we’ll send it for approval. Then you can clock in again.</p>
