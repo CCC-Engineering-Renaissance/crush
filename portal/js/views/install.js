@@ -109,7 +109,7 @@ export function InstallSheet() {
     <div class="install-head">
       <img src="assets/icon-192.png" alt="" width="48" height="48" />
       <div><h2 id="install-h">${d.android && deferred ? 'Install the portal app' : 'Add the portal to your Home Screen'}</h2>
-        <p id="install-p">It opens full screen like an app, so clocking in is one tap.</p></div>
+        <p id="install-p">It opens full screen like an app, so clocking in is one tap${d.ios ? html`, and it’s how an ${d.iPad ? 'iPad' : 'iPhone'} gets the portal’s notifications` : ''}.</p></div>
     </div>
     ${steps.length > 0 && html`<ol class="install-steps">${steps.map((s, i) => html`<li key=${i}><span class="install-icon"><${Icon} name=${s.icon} size=${18} /></span><span>${s.body}</span></li>`)}</ol>`}
     ${note && html`<p class="install-note">${note}</p>`}

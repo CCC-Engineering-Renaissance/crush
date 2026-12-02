@@ -21,6 +21,7 @@ Until step 2 is done, /portal shows a "opens soon" page and a demo with sample d
 | Hours, pages, tasks, events, members | Cloud Firestore (Spark plan) | Free: 50,000 reads and 20,000 writes a day, 1 GiB stored. A club of ~100 uses a small slice of that. No credit card needed. |
 | Files | Your existing Google Drive | Free |
 | Discord announcements bot (optional) | Google Apps Script, under the club Google account | Free |
+| Notifications on phones and computers (optional) | The same bot, plus its Cloudflare relay | Free |
 | Calendar subscriptions (optional) | Google Apps Script, under the club Google account | Free |
 | Recent Drive changes in spaces (optional) | Google Apps Script, under the club Google account | Free |
 
@@ -178,7 +179,7 @@ In **console.cloud.google.com** (same project):
 Files still follow Drive's own sharing. Keep team files in a shared Drive folder that club members can
 open, or the preview inside a page will ask them to request access.
 
-## 8. Discord: announcements and DMs (optional)
+## 8. The portal bot: Discord, DMs and notifications (optional)
 
 Leads already announce things in Discord. With the portal bot in the server, a Discord post that
 mentions the bot is copied into the portal's **Announcements** too, so nobody posts twice:
@@ -204,6 +205,9 @@ The bot also sends members direct messages, checking every five minutes:
 
 Members opt in by adding their Discord username under **Profile → Discord username**. The bot skips
 anyone without one, and anyone whose Discord privacy settings block DMs from server members.
+
+The same bot sends the portal's own notifications to members' phones and computers, without Discord:
+see 8d.
 
 The bot is a Google Apps Script that runs under the club Google account every minute. There's no
 server to keep running and it's free.
@@ -266,6 +270,39 @@ exactly, unless two subteams share the name: Crush Depth and Prosthetic both hav
 link each to its own role. Fill in a subsidiary's **Discord role** (like `MATE`) to post for all its
 subteams at once. Run **checkSetup** in the script editor any time to see the current links.
 
+### 8d. Notifications on phones and computers
+
+Members can get notifications that pop up as **ER Portal** on their phone or computer, even with the
+portal closed: events 15 minutes before they start, new tasks, tasks due tomorrow (at 4 PM), new
+announcements, and clock-ins that ran too long. Each member turns them on per device under **Your
+profile → Notifications** and picks which kinds they want. The portal bot sends them through the relay
+from 8a.5, which encrypts each one for the one device it's for. It's free.
+
+1. **Update the relay.** In Cloudflare, open the `er-discord-relay` Worker → **Edit code**, replace
+   everything with `discord-relay/worker.js`, and click **Deploy**. Keep the same `RELAY_KEY`: the key
+   that signs notifications is worked out from it, so there's no new secret to add.
+2. **Update the bot.** In the Apps Script project, replace everything in **Code.gs** with
+   `discord-bot/Code.gs` and save. The one-minute trigger keeps running the new code.
+3. **Publish the rules** (step 4.2), so members can save their devices.
+4. In the script editor, run **checkSetup**. The log should say "Notifications: on." Running it also
+   publishes the key devices sign up with (in `config/push`). Then open **Your profile → Notifications**
+   in the portal, turn them on and press **Send a test**.
+5. If the log also says the bot checks tasks space by space, open the link it gives and click **Save**.
+   That adds one database index, so the bot looks for new tasks with one request instead of one per
+   space. It works without it, but the index keeps the bot well inside Google's daily limits.
+
+Good to know:
+
+- **iPhone and iPad:** Apple only lets a website send notifications from the Home Screen (iOS 16.4 or
+  later). Members add the portal to their Home Screen (the portal shows them how), open it from there,
+  sign in, and turn notifications on.
+- **Android, Mac, Windows and Chromebooks:** members turn them on in the browser they use. Home shows
+  a one-time **Turn on** prompt where the browser allows it.
+- What members turn off under **Your profile → Notifications** also stops the bot's Discord DMs about
+  the same things. Signing out turns notifications off on that device.
+- If you change `RELAY_KEY`, devices sign up again by themselves the next time their owners open the
+  portal.
+
 Optional script properties:
 
 | Property | What it does |
@@ -275,6 +312,7 @@ Optional script properties:
 | `DISCORD_GUILD_ID` | Which server to use, if the bot is in more than one. |
 | `PORTAL_URL` | The portal's address for links in DMs. Default: `https://engineeringrenaissance.org/portal/`. |
 | `DIRECT_MESSAGES` | Set to `off` to stop the DMs and keep the announcements. |
+| `NOTIFICATIONS` | Set to `off` to stop the notifications on phones and computers (8d). |
 
 To turn the bot off, run **stop** in the script editor. Good to know:
 
@@ -373,6 +411,9 @@ Good to know:
 - **The Discord bot holds no keys to the database.** It runs as the club Google account, which already
   owns the Firebase project, and its Discord token lives in the script's properties, which only that
   account can see. It only acts on posts from officers.
+- **Notifications stay between the portal and each device.** A device's notification address and keys
+  are readable only by its owner and the bot, each notification is encrypted for that one device, and
+  they only go to Apple's, Google's, Mozilla's or Microsoft's push services.
 - **The rules run on Google's servers.** The website's code is public, so every permission lives in
   `firebase/firestore.rules`, which Firestore checks on every read and write. Changing the website's
   JavaScript can't get around it.
@@ -421,6 +462,8 @@ Good to know:
 | A Google feature stops loading | Open the browser console. A "Content Security Policy" message names the blocked address; add it to the matching line at the top of `portal/index.html`. |
 | A Discord post that mentions the bot gets no ✅ | Check that the bot can see that channel (step 8a.4) and that the post mentions the bot itself, not just its name in text. The script's **Executions** page at script.google.com shows each run and any error. |
 | A member gets no DMs | Their **Profile → Discord username** must be their username, not their display name, and they must allow DMs from server members (in Discord: the server's name → **Privacy Settings → Direct Messages**). The script's **Executions** page says why each DM was skipped. If **checkSetup** says Discord won't let the bot look members up, turn on **Server Members Intent** (Discord developer portal → your app → **Bot**). |
+| A member gets no notifications | **Your profile → Notifications** on that device should say "On for this …". On iPhone and iPad they must open the portal from the Home Screen and turn them on there. **Send a test**; if nothing pops up, check the phone's Focus or Do Not Disturb, and that the browser may show notifications (system settings). **checkSetup** shows how many devices have them on. |
+| checkSetup says the relay can't send notifications yet | Paste the new `discord-relay/worker.js` into the Worker and click **Deploy** (step 8d.1). |
 | The bot's log says code 40333 | Discord turned away a request from Google Apps Script. Set up the relay (step 8a.5) and add `DISCORD_RELAY_URL` and `DISCORD_RELAY_KEY` to the script properties. |
 | The bot replied that a role isn't linked | Link the role to a subteam (step 8c), then edit the Discord post. It goes up within 10 minutes. |
 | Everything says "Quota exceeded" | Over the free daily limit; it resets at midnight Pacific time. If it happens often, upgrade the Firebase project to the Blaze plan, where the same usage costs cents. |
@@ -447,6 +490,13 @@ Good to know:
 - **Discord bot:** `discord-bot/Code.gs` is the whole bot. `node --test discord-bot/bot.test.mjs`
   runs it against a pretend Discord server and database. After changing it, paste it into the Apps
   Script project again.
+- **Notifications:** `portal/sw.js` is the service worker (it shows each notification and opens its page
+  when tapped), `portal/js/lib/push.js` signs a device up, and `portal/js/views/notifications.js` is the
+  section on Your profile and the prompt on Home. Devices are `pushSubs/{SHA-256 of the push address}`,
+  choices are `users/{uid}.notify`, and the bot publishes the public key in `config/push`. The bot decides
+  who hears about what (`discord-bot/Code.gs`, "Telling people"); the relay encrypts and signs each one
+  (RFC 8291 and 8292). `node --test discord-relay/relay.test.mjs` checks the encryption against RFC 8291's
+  worked example.
 - **Spaces:** `spaces/{id}` holds a space's name, subsidiary and whether it's private; its page list
   and Drive folder are in `spaceContent/{id}` and its tasks in `spaces/{id}/tasks`, so the rules can
   check access by the space id in the path. `users/{uid}.spaces` lists the private spaces someone can

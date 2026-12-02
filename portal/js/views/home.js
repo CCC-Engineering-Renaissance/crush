@@ -11,6 +11,7 @@ import { useTitle } from './common.js';
 import { ClockArt } from './bull-art.js';
 import { THEMES, themeFor } from '../art/clock-themes.js';
 import { WeekNudge } from './availability.js';
+import { NotifyNudge } from './notifications.js';
 
 export function Home() {
   useTitle('Home');
@@ -21,7 +22,7 @@ export function Home() {
   return html`<div class="content">
     <h1 class="sr-only">Home</h1>
     <${ClockPanel} events=${events.data || []} />
-    <${WeekNudge} />
+    <${NotifyNudge} fallback=${html`<${WeekNudge} />`} />
     <div class="grid-2" style="margin-top:16px">
       <${HoursPanel} />
       <${LabPanel} />

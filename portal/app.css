@@ -1141,3 +1141,20 @@ article.is-hidden { border-style: dashed; background: var(--panel-2); }
 .clock-alt:hover { background: color-mix(in srgb, var(--panel-bg) 84%, #fff); }
 .clock .greet, .clock .state { padding-right: 44px; } /* clear of the pause button */
 
+
+/* ── Notifications (Your profile → Notifications) ── */
+.notify-device { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.notify-device .grow { flex: 1; min-width: 180px; }
+.notify-device.on { border-color: color-mix(in srgb, var(--avail) 45%, var(--line)); }
+.notify-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex: none; background: var(--panel-2); color: var(--text-2); }
+.notify-device.on .notify-icon { background: color-mix(in srgb, var(--avail) 16%, transparent); color: var(--avail); }
+.notify-kinds { border: 0; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+.notify-kinds legend { font-weight: 700; font-size: 14px; margin-bottom: 10px; padding: 0; }
+.notify-kinds .check b { display: block; font-weight: 600; }
+.notify-kinds .check small { display: block; font-size: 13px; color: var(--text-2); margin-top: 1px; }
+.notify-others { margin-top: 18px; }
+.notify-others h3 { font-size: 14px; margin: 0 0 8px; }
+.notify-others ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.notify-others li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.notify-others li .grow { flex: 1; min-width: 0; }
+.notify-others li svg { color: var(--text-3); flex: none; }

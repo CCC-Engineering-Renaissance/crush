@@ -50,6 +50,7 @@ export function createDemoBackend() {
   let signedIn = (() => { try { return sessionStorage.getItem(IN_KEY) === '1'; } catch { return false; } })();
   const setSignedIn = (v) => { signedIn = v; try { sessionStorage.setItem(IN_KEY, v ? '1' : '0'); } catch { /* ignore */ } };
 
+  const signOutHooks = new Set();
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* ignore */ } };
   const emit = (...names) => { persist(); names.forEach((n) => (subs.get(n) || []).forEach((f) => f())); };
   const coll = (n) => (db[n] ||= {});
@@ -86,7 +87,11 @@ export function createDemoBackend() {
 
     onAuth(cb) { authCb = cb; setTimeout(fireAuth, 80); return () => { authCb = null; }; },
     async signIn() { await wait(300); setSignedIn(true); fireAuth(); },
-    async signOut() { setSignedIn(false); fireAuth(); },
+    onSignOut(fn) { signOutHooks.add(fn); return () => signOutHooks.delete(fn); },
+    async signOut() {
+      for (const fn of [...signOutHooks]) { try { await fn(); } catch (e) { console.warn(e); } }
+      setSignedIn(false); fireAuth();
+    },
 
     async getMyInvite(email) { return one('invites', email.toLowerCase()); },
     async createMyProfile(au, form = {}, invite = null) {
@@ -106,6 +111,12 @@ export function createDemoBackend() {
     async saveInvite(inv, me) { await wait(); put('invites', inv.email.toLowerCase(), inviteDoc(inv, me)); emit('invites'); },
     async importInvites(invites, me) { await wait(); invites.forEach((inv) => put('invites', inv.email.toLowerCase(), inviteDoc(inv, me))); emit('invites'); },
     async deleteInvite(email) { await wait(); delete coll('invites')[email.toLowerCase()]; emit('invites'); },
+    // Notifications: the demo has no portal bot, so lib/push.js shows its test from the page itself
+    async getPushKey() { return null; },
+    async listMyPushDevices(uid) { await wait(40); return rows('pushSubs').filter((d) => d.uid === uid); },
+    async savePushDevice(uid, { id, ...d }) { await wait(); put('pushSubs', id, { ...d, uid, updatedAt: new Date() }); emit('pushSubs'); },
+    async deletePushDevice(id) { await wait(); delete coll('pushSubs')[id]; emit('pushSubs'); },
+    async testPushDevice(id) { await wait(); if (coll('pushSubs')[id]) patch('pushSubs', id, { testAt: new Date() }); },
     async getAvailability(uid) { await wait(40); return one('availability', uid); },
     async listAvailability(uids) { await wait(); return rows('availability').filter((a) => !uids || uids.includes(a.uid)); },
     async saveAvailability(uid, a) { await wait(); put('availability', uid, { uid, usual: a.usual, weeks: a.weeks || {}, updatedAt: new Date() }); emit('availability'); },

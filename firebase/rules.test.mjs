@@ -396,3 +396,54 @@ test('availability: members save only their own week, in the right shape; active
   await assertSucceeds(deleteDoc(doc(env.authenticatedContext('admin').firestore(), 'availability/mem')));
 });
 
+
+test('notification choices: members set their own, five yes-or-no switches only', async () => {
+  const all = { events: true, assigned: true, due: false, announcements: true, clock: true };
+  await assertSucceeds(updateDoc(doc(as('mem'), 'users/mem'), { notify: all }));
+  await assertSucceeds(updateDoc(doc(as('mem'), 'users/mem'), { notify: { events: false } }));
+  await assertFails(updateDoc(doc(as('mem'), 'users/mem'), { notify: { ...all, spam: true } }));
+  await assertFails(updateDoc(doc(as('mem'), 'users/mem'), { notify: { events: 'yes' } }));
+  await assertFails(updateDoc(doc(as('mem'), 'users/mem'), { notify: 'all' }));
+  await assertFails(updateDoc(doc(as('mem'), 'users/other'), { notify: all }));
+});
+
+test('notification devices: each person signs up, reads, tests and removes only their own', async () => {
+  const id = 'a'.repeat(64);
+  const device = (uid, extra = {}) => ({
+    uid, endpoint: 'https://fcm.googleapis.com/fcm/send/abc:APA91b', p256dh: 'B' + 'x'.repeat(86), auth: 'y'.repeat(22),
+    key: 'B' + 'k'.repeat(86), device: 'Pixel 8 (Chrome)', updatedAt: serverTimestamp(), ...extra,
+  });
+  await assertSucceeds(setDoc(doc(as('mem'), 'pushSubs', id), device('mem')));
+  await assertSucceeds(getDoc(doc(as('mem'), 'pushSubs', id)));
+  await assertSucceeds(getDocs(query(collection(as('mem'), 'pushSubs'), where('uid', '==', 'mem'))));
+  await assertFails(getDoc(doc(as('other'), 'pushSubs', id)));                                   // its keys are private
+  await assertFails(getDoc(doc(as('admin'), 'pushSubs', id)));
+  await assertFails(setDoc(doc(as('other'), 'pushSubs', id), device('other')));                  // someone else's device
+  await assertFails(setDoc(doc(as('other'), 'pushSubs', 'b'.repeat(64)), device('mem')));       // for someone else
+  await assertFails(setDoc(doc(as('pend'), 'pushSubs', 'c'.repeat(64)), device('pend')));        // not let in yet
+  await assertFails(setDoc(doc(as('mem'), 'pushSubs', 'not-a-hash'), device('mem')));
+  for (const endpoint of ['https://evil.example.com/collect', 'http://fcm.googleapis.com/fcm/send/x', 'https://fcm.googleapis.com.evil.io/x']) {
+    await assertFails(setDoc(doc(as('mem'), 'pushSubs', 'd'.repeat(64)), device('mem', { endpoint })));
+  }
+  for (const endpoint of ['https://web.push.apple.com/QGv8abc', 'https://updates.push.services.mozilla.com/wpush/v2/gAAA', 'https://wns2-par02p.notify.windows.com/w/?token=BQYA']) {
+    await assertSucceeds(setDoc(doc(as('mem'), 'pushSubs', 'e'.repeat(64)), device('mem', { endpoint })));
+  }
+  await assertFails(setDoc(doc(as('mem'), 'pushSubs', 'f'.repeat(64)), device('mem', { note: 'hi' })));
+  await assertFails(setDoc(doc(as('mem'), 'pushSubs', 'f'.repeat(64)), device('mem', { updatedAt: Timestamp.now() })));
+  // "Send a test": once, then not again within 20 seconds; nobody else can
+  await assertSucceeds(updateDoc(doc(as('mem'), 'pushSubs', id), { testAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('mem'), 'pushSubs', id), { testAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('other'), 'pushSubs', id), { testAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('mem'), 'pushSubs', id), { testAt: Timestamp.fromMillis(Date.now() + 3600e3) }));
+  await assertSucceeds(setDoc(doc(as('mem'), 'pushSubs', id), device('mem')));                    // signing up again is fine
+  await assertFails(deleteDoc(doc(as('other'), 'pushSubs', id)));
+  await assertSucceeds(deleteDoc(doc(as('mem'), 'pushSubs', id)));
+  await assertSucceeds(deleteDoc(doc(as('admin'), 'pushSubs', 'e'.repeat(64))));                // tidying up after someone leaves
+});
+
+test('the notification key: members read it, nobody writes it from the portal but admins', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/push'), { publicKey: 'B' + 'k'.repeat(86) }));
+  await assertSucceeds(getDoc(doc(as('mem'), 'config/push')));
+  await assertFails(getDoc(doc(as('pend'), 'config/push')));
+  await assertFails(setDoc(doc(as('lead'), 'config/push'), { publicKey: 'B' + 'z'.repeat(86) }));
+});

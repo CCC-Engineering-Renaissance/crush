@@ -38,6 +38,7 @@ export function createFirebaseBackend(config) {
   }
   const auth = fb.getAuth(app);
   const db = fb.initializeFirestore(app, { localCache: fb.memoryLocalCache() });
+  const signOutHooks = new Set();
   const provider = new fb.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -58,7 +59,12 @@ export function createFirebaseBackend(config) {
       } : null));
     },
     signIn: () => fb.signInWithPopup(auth, provider),
-    signOut: () => fb.signOut(auth),
+    // Things to tidy up while still signed in (lib/push.js forgets this device's notifications)
+    onSignOut(fn) { signOutHooks.add(fn); return () => signOutHooks.delete(fn); },
+    async signOut() {
+      for (const fn of [...signOutHooks]) { try { await fn(); } catch (e) { console.warn('Before signing out', e); } }
+      return fb.signOut(auth);
+    },
 
     // ── Profiles & members ──
     async getMyInvite(email) {
@@ -109,6 +115,14 @@ export function createFirebaseBackend(config) {
     },
     saveAvailability: (uid, a) => setDoc(ref('availability', uid), { uid, usual: a.usual, weeks: a.weeks || {}, updatedAt: serverTimestamp() }),
     clearAvailability: (uid) => deleteDoc(ref('availability', uid)),
+    // ── Notifications (lib/push.js): this person's devices, and the key the portal bot publishes ──
+    async getPushKey() { const s = await getDoc(ref('config', 'push')); return s.exists() ? s.data().publicKey || null : null; },
+    async listMyPushDevices(uid) { return list(await getDocs(query(col('pushSubs'), where('uid', '==', uid)))); },
+    savePushDevice: (uid, d) => setDoc(ref('pushSubs', d.id), {
+      uid, endpoint: d.endpoint, p256dh: d.p256dh, auth: d.auth, key: d.key, device: d.device, updatedAt: serverTimestamp(),
+    }),
+    deletePushDevice: (id) => deleteDoc(ref('pushSubs', id)),
+    testPushDevice: (id) => updateDoc(ref('pushSubs', id), { testAt: serverTimestamp() }),
     async listInvites() { return list(await getDocs(col('invites'))); },
     saveInvite: (inv, me) => setDoc(ref('invites', inv.email.toLowerCase()), inviteDoc(inv, me)),
     // A roster from a CSV file, CHUNK invites per batch

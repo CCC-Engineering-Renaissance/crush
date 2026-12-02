@@ -17,6 +17,7 @@ import { SpacesIndex, SpaceHome, PageView, openNewSpace } from './spaces.js';
 import { canInstall, openInstallSheet } from './install.js';
 import { Admin } from './admin.js';
 import { MyAvailability, SpaceAvailability } from './availability.js';
+import { usePushSync } from './notifications.js';
 
 const ROLE_LABEL = { admin: 'Admin', lead: 'Lead', member: 'Member' };
 
@@ -25,6 +26,7 @@ export function Portal() {
   const lead = isLead(profile), admin = isAdmin(profile);
   const route = useRoute();
   useEffect(() => { setBrowserColor('#111318'); return () => setBrowserColor(null); }, []);
+  usePushSync(); // notifications: keep this device signed up, open tapped ones, forget it on sign-out
 
   // Live club data every screen relies on.
   useEffect(() => {
@@ -85,7 +87,7 @@ function resolve(route, lead, admin) {
     case 'announcements': return [Announcements, {}, 'Announcements'];
     case 'tasks': return [MyTasks, {}, 'Tasks'];
     case 'members': return b ? [MemberProfile, { uid: b }, 'Member'] : [Members, {}, 'Members'];
-    case 'profile': return [EditProfile, {}, 'Your profile'];
+    case 'profile': return [EditProfile, { section: b }, 'Your profile'];
     case 'spaces': return [SpacesIndex, {}, 'Spaces'];
     case 'availability': return [MyAvailability, {}, 'Your week'];
     case 's': return c === 'board' ? [Board, { spaceId: b }, 'Task board']
@@ -272,6 +274,7 @@ function Palette() {
       { label: 'Tasks', to: '/tasks', icon: 'tasks', kind: 'Go to' },
       { label: 'Members', to: '/members', icon: 'users', kind: 'Go to' },
       { label: 'Your profile', to: '/profile', icon: 'user', kind: 'Go to' },
+      { label: 'Notifications on this device', to: '/profile/notifications', icon: 'bell', kind: 'Go to' },
       { label: 'Your week (when you’re free)', to: '/availability', icon: 'clock', kind: 'Go to' },
       admin && { label: 'Admin', to: '/admin', icon: 'shield', kind: 'Go to' },
     ].filter(Boolean);

@@ -7,6 +7,7 @@ import { seriesColor } from './charts.js';
 import { openEntryEditor } from './time.js';
 import { openMemberManager } from './admin.js';
 import { setTheme, useTitle, SubteamPicker } from './common.js';
+import { NotificationSettings } from './notifications.js';
 
 const ROLE = { admin: 'Admin', lead: 'Lead', member: 'Member' };
 
@@ -134,8 +135,14 @@ export function MemberProfile({ uid }) {
 
 const httpsOrEmpty = (s) => !s || /^https:\/\/[^\s]+$/.test(s);
 
-export function EditProfile() {
+export function EditProfile({ section }) {
   useTitle('Your profile');
+  // #/profile/notifications opens straight at Notifications (a tapped test notification links there)
+  useEffect(() => {
+    if (section !== 'notifications') return undefined;
+    const t = setTimeout(() => document.getElementById('notifications')?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [section]);
   const { api, profile, subteams, theme } = useStore((s) => ({ api: s.api, profile: s.profile, subteams: s.subteams, theme: s.theme }));
   const [f, setF] = useState({
     name: profile.name || '', pronouns: profile.pronouns || '', major: profile.major || '', bio: profile.bio || '',
@@ -186,6 +193,7 @@ export function EditProfile() {
       ${err && html`<p class="form-error" role="alert">${err}</p>`}
       <div class="row" style="margin-top:18px"><button class="btn btn-primary" type="submit" disabled=${busy}>${busy ? 'Saving…' : 'Save profile'}</button></div>
     </form>
+    <${NotificationSettings} />
     <section class="panel panel-pad" style="margin-top:16px">
       <h2 style="margin:0 0 10px;font-size:16px">Appearance</h2>
       <${Seg} label="Theme" value=${theme} onChange=${setTheme} options=${[['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']]} />
