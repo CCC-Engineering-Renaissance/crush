@@ -22,7 +22,8 @@ export function Home() {
   return html`<div class="content">
     <h1 class="sr-only">Home</h1>
     <${ClockPanel} events=${events.data || []} />
-    <${NotifyNudge} fallback=${html`<${WeekNudge} />`} />
+    <${NotifyNudge} />
+    <${WeekNudge} />
     <div class="grid-2" style="margin-top:16px">
       <${HoursPanel} />
       <${LabPanel} />

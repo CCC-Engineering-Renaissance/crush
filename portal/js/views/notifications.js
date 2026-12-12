@@ -162,7 +162,7 @@ function ThisDevice({ api, admin, support, st, on, busy, test, onStart, onStop, 
 }
 
 // On Home: one invitation to turn notifications on, where the browser can and hasn't been asked yet.
-// Otherwise it shows the fallback (the "When are you usually free?" nudge).
+// Otherwise it shows the fallback, if one is given.
 const NUDGE_KEY = 'er-notify-nudge-later';
 export function NotifyNudge({ fallback = null }) {
   const support = pushSupport();

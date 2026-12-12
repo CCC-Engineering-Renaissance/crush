@@ -353,16 +353,18 @@ export function TeamAvailability({ space, team }) {
   </section>`;
 }
 
-// ───────── Home: a nudge for people who haven't marked their week ─────────
-const NUDGE_KEY = 'er-week-nudge-hidden';
+// ───────── Home: a prompt for people who haven't marked their week ─────────
+// Shows every time someone opens the portal until they've saved a week (their availability document
+// exists). "Not now" only puts it away until the next time they open the portal.
+const NUDGE_KEY = 'er-week-nudge-later';
 export function WeekNudge() {
   const { api, profile } = useStore((s) => ({ api: s.api, profile: s.profile }));
-  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(NUDGE_KEY) === '1'; } catch { return false; } });
+  const [hidden, setHidden] = useState(() => { try { return sessionStorage.getItem(NUDGE_KEY) === '1'; } catch { return false; } });
   const res = useAsync(() => (hidden ? Promise.resolve(true) : api.getAvailability(profile.uid)), [api, profile.uid, hidden]);
   if (hidden || res.loading || res.error || res.data) return null;
-  const hide = () => { try { localStorage.setItem(NUDGE_KEY, '1'); } catch { /* ignore */ } setHidden(true); };
+  const hide = () => { try { sessionStorage.setItem(NUDGE_KEY, '1'); } catch { /* ignore */ } setHidden(true); };
   return html`<div class="notice info week-nudge"><${Icon} name="clock" />
-    <div class="grow"><b>When are you usually free?</b> Mark it once and your subteam can find times to meet.</div>
+    <div class="grow"><b>Fill out your weekly schedule.</b> Mark when you’re usually free so your subteam can find times to meet.</div>
     <div class="row" style="gap:8px"><a class="btn btn-sm" href="#/availability">Mark my week</a><button class="btn btn-sm btn-quiet" onClick=${hide}>Not now</button></div>
   </div>`;
 }
