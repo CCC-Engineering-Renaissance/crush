@@ -86,6 +86,9 @@ p{text-wrap:pretty}
 .h3{font-size:19px;line-height:1.3;font-weight:650;letter-spacing:0}
 .lede{font-size:clamp(1.06rem,1rem + .3vw,1.22rem);line-height:1.6;color:var(--text);max-width:40em;margin-top:20px}
 .section-head .lede{margin-top:14px}
+/* A heading with one action beside it: the action sits on the right, and drops below the text when the row is too narrow. */
+.section-head.has-action{max-width:none;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 40px}
+.section-head.has-action>div{max-width:780px}
 .muted{color:var(--muted)}
 .prose p{max-width:66ch}
 .prose p+p{margin-top:1em}
@@ -1021,7 +1024,10 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
 
   <section class="section">
     <div class="wrap">
-      <div class="section-head"><h2 class="h2">Explore our competition ROV</h2><p class="lede">‘G.K.Alloy’ – Crush Depth’s 2026 MATE ROV World Championship Vehicle</p></div>
+      <div class="section-head has-action">
+        <div><h2 class="h2">Explore our competition ROV</h2><p class="lede">‘G.K.Alloy’ – Crush Depth’s 2026 MATE ROV World Championship Vehicle</p></div>
+        <a class="btn" href="#sponsors" data-go="sponsors" data-to="built-head">Made possible by our sponsors</a>
+      </div>
       <div class="rov-stage" data-src="rov.glb" data-rotate="0,0,0">
         <img class="rov-poster" src="rov-poster.webp" alt="The Crush Depth ROV, rendered from its CAD model" width="1600" height="900" loading="lazy" decoding="async">
         <div class="rov-start-wrap">
@@ -1130,7 +1136,7 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
   <!-- Built with: the 2026 vehicle with each sponsor's part called out (data: builtWith, builtTrip) -->
   <section class="section alt">
     <div class="wrap">
-      <div class="section-head"><h2 class="h2">Built with our sponsors</h2><p class="lede">G.K.Alloy, our 2026 vehicle, and who is behind each part of it.</p></div>
+      <div class="section-head" id="built-head"><h2 class="h2" tabindex="-1">Built with our sponsors</h2><p class="lede">G.K.Alloy, our 2026 vehicle, and who is behind each part of it.</p></div>
       <div class="built" id="built-with">
         <div class="built-art"><div class="built-layer"><img src="rov-poster.webp" alt="G.K.Alloy, rendered from its CAD model" width="1600" height="900" loading="lazy" decoding="async"></div></div>
         <ul class="built-list"></ul>
@@ -1431,8 +1437,9 @@ function buildCarousels(page){
   if(page==='crushdepth')buildCarousel('carousel-crushdepth','crushdepth','16/9');
 }
 
-// ── Navigation: one page shows at a time; the address bar keeps #page so links and Back work ──
-function go(page,fromHistory,first){
+// ── Navigation: one page shows at a time; the address bar keeps #page so links and Back work. A link can also
+// name a heading on the new page to land on (data-to); the page then opens there, not at its top. ──
+function go(page,fromHistory,first,to){
   if(!pages.includes(page))page='home';
   currentPage=page;
   if(!fromHistory){const want=page==='home'?location.pathname+location.search:'#'+page;if((location.hash||'')!==(page==='home'?'':'#'+page))history.pushState(null,'',want)}
@@ -1442,13 +1449,19 @@ function go(page,fromHistory,first){
   closeMobile();
   renderAll();
   buildCarousels(page);
-  window.scrollTo({top:0});
+  const land=to&&document.querySelector('#page-'+page+' #'+to);
+  if(land){
+    // jump, don't glide: the page has just changed, so there is nothing to scroll past
+    const root=document.documentElement;root.style.scrollBehavior='auto';
+    window.scrollTo(0,land.getBoundingClientRect().top+window.scrollY-document.querySelector('.nav').offsetHeight-36);
+    root.style.scrollBehavior='';
+  }else window.scrollTo({top:0});
   // Move focus to the new page's heading so keyboard and screen reader users land on it.
-  if(!first){const h=document.querySelector('#page-'+page+' h1');if(h)h.focus({preventScroll:true})}
+  if(!first){const h=(land&&land.querySelector('[tabindex="-1"]'))||document.querySelector('#page-'+page+' h1');if(h)h.focus({preventScroll:true})}
 }
 function toggleMobile(){const m=document.getElementById('mobileMenu');const open=!m.classList.contains('open');m.classList.toggle('open',open);document.querySelector('.menu-btn').setAttribute('aria-expanded',String(open))}
 function closeMobile(){document.getElementById('mobileMenu').classList.remove('open');document.querySelector('.menu-btn').setAttribute('aria-expanded','false')}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();go(a.dataset.go)});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();go(a.dataset.go,false,false,a.dataset.to)});
 window.addEventListener('popstate',()=>go(location.hash.slice(1)||'home',true));
 
 // ── One switch pauses every animation: the ASCII art (window.setArtPaused), the pool light and the squid ──
