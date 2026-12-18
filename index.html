@@ -391,16 +391,56 @@ p{text-wrap:pretty}
 .board-art{position:absolute}
 
 /* Seasons */
-.timeline{list-style:none}
-.timeline li{display:grid;grid-template-columns:132px minmax(0,1fr) 128px;grid-template-areas:"year body logo";gap:32px;align-items:start;padding:34px 0;border-top:1px solid var(--line-2)}
-.timeline .year{grid-area:year}
-.timeline .season-body{grid-area:body}
+/* Our seasons, as a dive log. The water darkens from the sunlit surface (the first season) down to the abyss
+   (the season under way). A depth ruler runs down the side, and each season sits under its depth line, named
+   for the real ocean zone at that depth: a metaphor, not how deep the ROV went. The Crush Depth emblem rides
+   the ruler as you scroll (position:sticky, no script). The page's own colour draws the waterline and the
+   sea floor, so both follow light and dark mode. */
+.dive{--mid:340px;--d4:#141B52;--d5:#050817;position:relative;isolation:isolate;padding:104px 0 152px;color:#fff;
+  background:linear-gradient(180deg,var(--water-top) 0,var(--water-mid) var(--mid),var(--water-deep) 52%,var(--d4) 76%,var(--d5) 100%)}
+@supports (color:color-mix(in srgb,#000,#fff)){
+  .dive{background:linear-gradient(180deg,color-mix(in srgb,var(--water-top) 58%,#9BE2F8) 0,var(--water-top) 44px,var(--water-mid) var(--mid),var(--water-deep) 52%,var(--d4) 76%,var(--d5) 100%)}
+}
+.dive::before,.dive::after{content:"";position:absolute;z-index:1;background:var(--bg);pointer-events:none}
+.dive::before{top:-1px;left:0;right:0;height:13px;animation:dive-swell 18s linear infinite;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='13' viewBox='0 0 80 13'%3E%3Cpath d='M0 0H80V6.5Q60 13 40 6.5T0 6.5Z'/%3E%3C/svg%3E") repeat-x 0 0/80px 13px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='13' viewBox='0 0 80 13'%3E%3Cpath d='M0 0H80V6.5Q60 13 40 6.5T0 6.5Z'/%3E%3C/svg%3E") repeat-x 0 0/80px 13px}
+.dive::after{bottom:-1px;left:0;right:0;height:34px;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='34' viewBox='0 0 480 34'%3E%3Cpath d='M0 34V22C40 16 70 26 110 20S170 8 210 14S280 28 320 22S400 6 440 14S470 24 480 22V34Z'/%3E%3C/svg%3E") repeat-x 0 100%/480px 34px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='34' viewBox='0 0 480 34'%3E%3Cpath d='M0 34V22C40 16 70 26 110 20S170 8 210 14S280 28 320 22S400 6 440 14S470 24 480 22V34Z'/%3E%3C/svg%3E") repeat-x 0 100%/480px 34px}
+@keyframes dive-swell{to{-webkit-mask-position:80px 0;mask-position:80px 0}} /* the mask slides, so nothing pokes past the page's edge */
+.motion-paused .dive::before{animation-play-state:paused}
+/* sunlight: the pool's drifting light, only near the surface */
+.dive .pool-light{bottom:auto;height:min(54%,1040px);opacity:.7;-webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.5) 42%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.5) 42%,transparent 100%)}
+.dive .h2,.dive .h3{color:#fff;text-shadow:0 1px 2px rgba(6,26,64,.3)}
+.dive .lede{color:#fff;text-shadow:0 1px 2px rgba(6,26,64,.35)}
+.dive :focus-visible{outline-color:#fff}
+.dive .motion-btn{right:var(--pad);bottom:62px;border-color:rgba(255,255,255,.5);background:rgba(6,14,36,.5);color:#fff}
+.dive-col{position:relative}
+.dive-log{position:relative;list-style:none}
+/* the ruler: a line with a tick every 12px and a longer one every 60px, fading out below the last season */
+.dive-log::before,.dive-log::after{content:"";position:absolute;top:0;bottom:-84px;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 120px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 120px),transparent)}
+.dive-log::before{left:160px;width:1px;background:rgba(255,255,255,.62)}
+.dive-log::after{left:150px;width:10px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.62) 0 1px,transparent 1px 60px) right top/10px 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,255,255,.4) 0 1px,transparent 1px 12px) right top/5px 100% no-repeat}
+.dive-log li{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr) 128px;grid-template-areas:"when body logo";column-gap:56px;align-items:start;padding:46px 0 70px}
+.dive-log li:last-child{padding-bottom:8px}
+/* each season's depth line: a bold tick at the ruler, then a line that thins out across the row */
+.dive-log li::before{content:"";position:absolute;left:142px;right:0;top:0;height:1px;background:linear-gradient(90deg,#fff 0,#fff 18px,rgba(255,255,255,.42) 18px,rgba(255,255,255,.07) 84%)}
+.dive-depth{position:absolute;left:0;top:0;width:132px;transform:translateY(-50%);text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:500;line-height:1;letter-spacing:.02em;white-space:nowrap}
+.dive-when{grid-area:when;text-align:right}
+.dive-log .year{display:block;font-family:var(--num);font-size:2.3rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(6,26,64,.3)}
+.dive-zone{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;line-height:1.3}
+.dive-log .season-body{grid-area:body}
+.dive-log p{margin-top:8px;max-width:62ch;color:#fff;text-shadow:0 1px 2px rgba(6,26,64,.35)}
+.dive-log .btn{margin-top:18px}
+.dive-log .btn small{opacity:1}
 /* Each year's competition logo: the same size and column on every row, centred on the row */
-.season-logo{grid-area:logo;width:128px;height:128px;object-fit:contain;align-self:center;justify-self:end}
-.timeline .year{font-family:var(--num);font-size:2.2rem;font-weight:700;line-height:1;color:var(--deep-ink);font-variant-numeric:tabular-nums}
-.timeline p{margin-top:8px;max-width:62ch}
-/* The season under way: an ascii squid swimming over the sea floor, like a page that's still loading */
-.squid-loader{margin:12px 0 2px;font-family:var(--mono);font-size:13px;line-height:1.15;color:var(--deep-ink);white-space:pre;overflow:hidden;max-width:62ch;user-select:none}
+.season-logo{grid-area:logo;width:128px;height:128px;object-fit:contain;align-self:center;justify-self:end;filter:drop-shadow(0 8px 18px rgba(3,10,40,.4))}
+/* the emblem on the ruler: it holds mid-screen while the log scrolls past, so it sinks as you read down */
+.dive-track{position:absolute;top:0;bottom:-30px;left:160px;width:0;pointer-events:none}
+.dive-needle{position:sticky;top:calc(50vh - 24px);display:block;width:34px;height:47px;margin-left:-17px;background:url(crushdepth-logo.png) center/contain no-repeat;filter:drop-shadow(0 4px 10px rgba(3,10,40,.55))}
+/* The season under way: an ascii squid swimming over the sea floor, glowing like a page that's still loading */
+.squid-loader{margin:14px 0 4px;font-family:var(--mono);font-size:13px;line-height:1.15;color:#9BF1FF;text-shadow:0 0 14px rgba(120,225,255,.55);white-space:pre;overflow:hidden;max-width:62ch;user-select:none}
 
 /* Sponsors */
 .sponsor-tier+.sponsor-tier{margin-top:48px}
@@ -452,8 +492,20 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
   .pool-band{padding:96px 0}
   .split{grid-template-columns:1fr;gap:36px}
   .photo-grid.g2,.photo-grid.g3{grid-template-columns:1fr}
-  .timeline li{grid-template-columns:1fr auto;grid-template-areas:"year logo" "body body";gap:10px 16px;align-items:center}
+  .dive{--mid:230px;padding:76px 0 118px} /* the heading sits higher on a phone, so the water deepens sooner behind it */
+  .dive-log::before{left:6px}
+  .dive-log::after{left:7px;background-position:left top,left top}
+  .dive-log li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"when logo" "body body";gap:14px 16px;align-items:center;padding:36px 0 50px 34px}
+  .dive-log li::before{left:6px;right:auto;width:20px;background:#fff}
+  .dive-depth{left:34px;right:0;width:auto;display:flex;align-items:center;gap:12px;text-align:left}
+  .dive-depth::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,.07))}
+  .dive-when{text-align:left}
+  .dive-log .year{font-size:2rem}
+  .dive-zone{margin-top:6px}
   .season-logo{width:72px;height:72px}
+  .dive-track{left:6px}
+  .dive-needle{width:24px;height:33px;margin-left:-12px;top:calc(50vh - 16px)}
+  .dive .motion-btn{bottom:54px}
   .people,.people.lead{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}
   .tiers{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
@@ -494,6 +546,7 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
 .reel figure::after{opacity:.12}
 .lane{background:repeating-linear-gradient(90deg,var(--sky) 0 22px,#C3CEDB 22px 30px,var(--deep) 30px 52px,#C3CEDB 52px 60px)}
 .pool .motion-btn{background:rgba(6,14,36,.5)}
+.dive{--d4:#0B1036;--d5:#03050E}
 .crush-art::before{background:radial-gradient(closest-side,rgba(3,9,28,.5),rgba(3,9,28,.2) 60%,transparent)}
 .awards-card{box-shadow:0 24px 60px rgba(0,0,0,.4)}
 .join{background-color:#202C72}
@@ -898,16 +951,20 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
     </div>
   </section>
 
-  <section class="section alt has-video">
-    <!-- A muted clip from the team video, faint behind the timeline (loaded only when it scrolls near) -->
-    <video class="section-video" data-src="seasons-loop.mp4" poster="seasons-poster.jpg" muted loop playsinline preload="none"
-      aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback></video>
+  <!-- Our seasons, as a dive log: from the sunlit surface down to the season under way (styles: .dive) -->
+  <section class="dive">
+    <div class="pool-light" aria-hidden="true"></div>
     <div class="wrap">
-      <div class="section-head"><h2 class="h2">Our seasons</h2></div>
-      <ol class="timeline" id="timeline-rows"></ol>
-      <div data-carousel-section style="margin-top:48px"><div id="carousel-crushdepth"></div></div>
+      <div class="section-head"><h2 class="h2">Our seasons</h2><p class="lede">Our dive log, season by season. Each year we go deeper.</p></div>
+      <div class="dive-col">
+        <div class="dive-track" aria-hidden="true"><span class="dive-needle"></span></div>
+        <ol class="dive-log" id="timeline-rows"></ol>
+      </div>
     </div>
+    <button class="motion-btn" type="button" aria-pressed="false" title="Pause the animations"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><span class="sr-only">Pause the animations</span></button>
   </section>
+  <!-- Competition photos, once there are some (carouselImgs.crushdepth): hidden until then -->
+  <section class="section" data-carousel-section><div class="wrap"><div id="carousel-crushdepth"></div></div></section>
 
   <section class="section">
     <div class="wrap">
@@ -1137,17 +1194,22 @@ function squidLoader(el){
   }
   size();things=[{x:Math.round(cols*.7),ch:'Y'}];draw();
   const still=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const run=on=>{clearInterval(timer);timer=0;if(on&&!still.matches)timer=setInterval(step,110);};
-  if('IntersectionObserver' in window)new IntersectionObserver(es=>run(es[0].isIntersecting)).observe(el);else run(true);
-  still.addEventListener&&still.addEventListener('change',()=>run(false));
+  let seen=!('IntersectionObserver' in window);
+  const run=()=>{clearInterval(timer);timer=0;if(seen&&!still.matches&&!document.documentElement.classList.contains('motion-paused'))timer=setInterval(step,110);};
+  if(!seen)new IntersectionObserver(es=>{seen=es[0].isIntersecting;run();}).observe(el);
+  still.addEventListener&&still.addEventListener('change',run);
+  window.syncSquid=run; // setMotionPaused calls this, so the page's pause button stops the squid as well
+  run();
   window.addEventListener('resize',()=>{size();draw();});
 }
+// depth and zone label each season's line on the dive log's ruler (real ocean zones, used as a metaphor);
+// doc is that season's technical document.
 const timeline=[
-  {year:'2024',logo:'season-2024.webp',title:'Pioneer Class: 1st place, world championship',text:'In our first year, Crush Depth won the 2024 MATE ROV World Championship in the Pioneer Class, along with the Grover Award. Robert Voss received the Oceaneering ROV Co-Pilot Award. Our name is the maximum depth a vessel can withstand.'},
-  {year:'2025',logo:'season-2025.webp',title:'Explorer Class: our first year in the top division',text:"Our first year in the Explorer Class, the competition's most advanced division. We didn't win, but we pushed our technical limits and gained knowledge for the seasons ahead."},
-  {year:'2026',logo:'season-2026.webp',title:'Explorer Class: Best Marketing Display',text:'Back in the Explorer Class with refined systems, Crush Depth won the Best Marketing Display award for our branding, outreach and competition presence. Jack Jackson was named Engineering Presentation MVP for presenting our technical design to the judges.'},
+  {year:'2024',depth:'0 m',zone:'sunlight zone',doc:'2024_tech_doc.pdf',docSize:'17 MB',logo:'season-2024.webp',title:'Pioneer Class: 1st place, world championship',text:'In our first year, Crush Depth won the 2024 MATE ROV World Championship in the Pioneer Class, along with the Grover Award. Robert Voss received the Oceaneering ROV Co-Pilot Award. Our name is the maximum depth a vessel can withstand.'},
+  {year:'2025',depth:'200 m',zone:'twilight zone',doc:'2025_tech_doc.pdf',docSize:'10 MB',logo:'season-2025.webp',title:'Explorer Class: our first year in the top division',text:"Our first year in the Explorer Class, the competition's most advanced division. We didn't win, but we pushed our technical limits and gained knowledge for the seasons ahead."},
+  {year:'2026',depth:'1,000 m',zone:'midnight zone',doc:'2026_tech_doc.pdf',docSize:'21 MB',logo:'season-2026.webp',title:'Explorer Class: Best Marketing Display',text:'Back in the Explorer Class with refined systems, Crush Depth won the Best Marketing Display award for our branding, outreach and competition presence. Jack Jackson was named Engineering Presentation MVP for presenting our technical design to the judges.'},
   // the season under way: its row shows a small ascii squid swimming along instead of results (see squidLoader)
-  {year:'2027',logo:'season-2027.webp',logoAlt:'Crush Depth 2027 commemorative patch',title:'2027 season: loading',loading:true,text:'We’re currently designing and building this year’s ROV. Stay tuned. (;'},
+  {year:'2027',depth:'4,000 m',zone:'the abyss',logo:'season-2027.webp',logoAlt:'Crush Depth 2027 commemorative patch',title:'2027 season: loading',loading:true,text:'We’re currently designing and building this year’s ROV. Stay tuned. (;'},
 ];
 const impactRows=[
   {title:'Collaborate across disciplines',text:'We partner with clubs like MEDLIFE and programs like MESA to connect engineering with biology, medicine and community service.'},
@@ -1257,7 +1319,7 @@ function renderAll(){
   document.getElementById('impact-rows').innerHTML=itemList(impactRows);
   document.getElementById('sponsor-benefit-rows').innerHTML=itemList(sponsorBenefits);
   // Each season: the year, what happened, and that year's MATE ROV Competition logo on the right.
-  document.getElementById('timeline-rows').innerHTML=timeline.map(t=>`<li><div class="year">${esc(t.year)}</div><div class="season-body"><h3 class="h3">${esc(t.title)}</h3>${t.loading?'<pre class="squid-loader" aria-hidden="true"></pre>':''}<p>${esc(t.text)}</p></div>${t.logo?`<img class="season-logo" src="${esc(t.logo)}" alt="${esc(t.logoAlt||t.year+' MATE ROV Competition logo')}" width="256" height="256" loading="lazy" decoding="async">`:''}</li>`).join('');
+  document.getElementById('timeline-rows').innerHTML=timeline.map(t=>`<li><span class="dive-depth" aria-hidden="true">${esc(t.depth)}</span><div class="dive-when"><span class="year">${esc(t.year)}</span><span class="dive-zone" aria-hidden="true">${esc(t.zone)}</span></div><div class="season-body"><h3 class="h3">${esc(t.title)}</h3>${t.loading?'<pre class="squid-loader" aria-hidden="true"></pre>':''}<p>${esc(t.text)}</p>${t.doc?`<a class="btn btn-ghost btn-sm" href="${esc(t.doc)}">${esc(t.year)} technical document <small>PDF, ${esc(t.docSize)}</small></a>`:''}</div>${t.logo?`<img class="season-logo" src="${esc(t.logo)}" alt="${esc(t.logoAlt||t.year+' MATE ROV Competition logo')}" width="256" height="256" loading="lazy" decoding="async">`:''}</li>`).join('');
   squidLoader(document.querySelector('.squid-loader'));
   document.getElementById('subteams').innerHTML=subteamData.map(s=>`<div class="subteam" style="--c:${s.c}"><h3 class="h3">${esc(s.title)}</h3><p>${esc(s.desc)}</p><ul class="chip-row" style="margin-top:16px">${s.tags.map(t=>`<li class="chip">${esc(t)}</li>`).join('')}</ul></div>`).join('');
   document.getElementById('exec-lead').innerHTML=execData.slice(0,2).map(personCard).join('');
@@ -1295,12 +1357,13 @@ function closeMobile(){document.getElementById('mobileMenu').classList.remove('o
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button)return;e.preventDefault();go(a.dataset.go)});
 window.addEventListener('popstate',()=>go(location.hash.slice(1)||'home',true));
 
-// ── One switch pauses every animation: the ASCII art (window.setArtPaused) and the pool light ──
+// ── One switch pauses every animation: the ASCII art (window.setArtPaused), the pool light and the squid ──
 function setMotionPaused(paused){
   document.documentElement.classList.toggle('motion-paused',paused);
   document.querySelectorAll('.motion-btn').forEach(b=>{b.setAttribute('aria-pressed',String(paused));b.title=paused?'Play the animations':'Pause the animations'});
   if(window.setArtPaused)window.setArtPaused(paused);
   if(window.syncSectionVideos)window.syncSectionVideos();
+  if(window.syncSquid)window.syncSquid();
 }
 // ── Background videos and the photo slideshow: play only while on screen, and never with reduced
 //    motion, the animations paused, or Data Saver on (then the still poster frame, or the first photo,
