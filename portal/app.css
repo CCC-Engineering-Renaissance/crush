@@ -984,6 +984,26 @@ p { text-wrap: pretty; }
 /* A space's own icon in place of the #: an emoji, or a small picture someone uploaded. */
 .space-ico { display: inline-grid; place-items: center; flex: none; line-height: 1; }
 .space-ico.is-emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+/* Line icons: the text colour at rest; on hover (or keyboard focus) of the icon or the link, button or row
+   it sits in, the icon fills with its own colour (--ico) and gives one small pop. */
+.space-ico.is-line { color: inherit; }
+.space-ico.is-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.space-ico.is-line .b, .space-ico.is-line .s, .space-ico.is-line .d { transition: fill .28s ease, stroke .28s ease; }
+.space-ico.is-line .b { fill: transparent; }
+.space-row .space-link > .space-ico.is-line { color: var(--rail-dim); transition: color .28s ease; }
+.space-row:hover .space-link > .space-ico.is-line, .space-row[aria-current='page'] .space-link > .space-ico.is-line { color: var(--rail-text); }
+:is(a, button, .space-row, .space-ico):is(:hover, :focus-visible) .space-ico.is-line :is(.b, .s),
+.space-ico.is-line:hover :is(.b, .s) { stroke: var(--ico); }
+:is(a, button, .space-row):is(:hover, :focus-visible) .space-ico.is-line .b, .space-ico.is-line:hover .b { fill: var(--ico); }
+:is(a, button, .space-row):is(:hover, :focus-visible) .space-ico.is-line .d, .space-ico.is-line:hover .d { stroke: color-mix(in srgb, var(--ico) 30%, #10131a); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(a, button, .space-row):is(:hover, :focus-visible) .space-ico.is-line svg, .space-ico.is-line:hover svg { animation: ico-pop .42s cubic-bezier(.3, 1.4, .5, 1) 1; }
+}
+@keyframes ico-pop { 0% { transform: scale(1) rotate(0); } 45% { transform: scale(1.16) rotate(-6deg); } 100% { transform: scale(1) rotate(0); } }
+/* An emoji saved before line icons, with no drawing of its own: grey until hovered */
+.space-ico.is-emoji { filter: grayscale(1); opacity: .8; transition: filter .28s ease, opacity .28s ease; }
+:is(a, button, .space-row):is(:hover, :focus-visible) .space-ico.is-emoji, .space-ico.is-emoji:hover { filter: none; opacity: 1; }
+.icon-grid button { display: grid; place-items: center; color: var(--text-2); padding: 8px; }
 .space-ico img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 24%; }
 .glyph-btn { padding: 0; cursor: pointer; font: inherit; transition: background .15s, border-color .15s; }
 .glyph-btn:hover { background: var(--hover); border-color: var(--line-2); }

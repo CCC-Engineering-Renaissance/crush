@@ -1,6 +1,7 @@
-// Choosing a space's icon: an emoji, a picture someone uploads, or the plain # of a chat channel.
-import { html, useState, useEffect, useRef, useMemo, Icon, Modal, openModal, Seg, EMOJIS } from '../lib/ui.js';
-import { openPicture, makeIcon, firstEmoji, PICTURE_TYPES } from '../lib/picture.js';
+// Choosing a space's icon: a line drawing, a picture someone uploads, or the plain # of a chat channel.
+import { html, useState, useEffect, useRef, useMemo, Icon, Modal, openModal, Seg } from '../lib/ui.js';
+import { SPACE_ICONS, LineIcon, lineIconName } from '../lib/space-icons.js';
+import { openPicture, makeIcon, PICTURE_TYPES } from '../lib/picture.js';
 import { SpaceIcon, hasOwnIcon } from './common.js';
 
 // current: { name, private, icon, iconImage }. onPick gets { icon, iconImage } to save.
@@ -11,7 +12,6 @@ export function openIconPicker(current, onPick) {
 function IconPicker({ current, onPick, close }) {
   const [pic, setPic] = useState(null); // an opened picture, while choosing how it fits the square
   const [fit, setFit] = useState('fill');
-  const [typed, setTyped] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(), uploadBtn = useRef(), useBtn = useRef(), backBtn = useRef(), opened = useRef(false);
@@ -28,11 +28,6 @@ function IconPicker({ current, onPick, close }) {
 
   const title = current.name ? `Icon for #${current.name}` : 'Choose an icon';
   const choose = (patch) => { onPick(patch); close(); };
-  const useTyped = () => {
-    const e = firstEmoji(typed);
-    if (e) choose({ icon: e, iconImage: null });
-    else setErr('Type or paste a single emoji, like 🦈.');
-  };
   const onFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = ''; // so picking the same file again still counts
@@ -62,20 +57,18 @@ function IconPicker({ current, onPick, close }) {
   }
 
   const own = hasOwnIcon(current);
-  const at = Math.max(0, EMOJIS.indexOf(current.iconImage ? '' : current.icon));
+  const now = current.iconImage ? '' : lineIconName(current.icon);
+  const names = Object.keys(SPACE_ICONS);
+  const at = Math.max(0, names.indexOf(now));
   return html`<${Modal} title=${title} onClose=${close}
     footer=${html`${own && html`<button class="btn" onClick=${() => choose({ icon: '', iconImage: null })}><${Icon} name="hash" />Show # instead</button>`}
       <span class="spacer"></span><button class="btn" onClick=${close}>Cancel</button>`}>
     <div class="stack" style="gap:20px">
       <section aria-labelledby="ip-emoji">
-        <h3 class="mini-head" id="ip-emoji">Emoji</h3>
-        <div class="emoji-grid">${EMOJIS.map((e, i) => html`<button type="button" key=${e} autofocus=${i === at} aria-label=${'Use ' + e}
-          aria-pressed=${String(!current.iconImage && current.icon === e)} onClick=${() => choose({ icon: e, iconImage: null })}>${e}</button>`)}</div>
-        <div class="row" style="margin-top:10px">
-          <input class="input" style="flex:1;min-width:0" value=${typed} maxlength="32" aria-label="Or type any emoji" placeholder="Or type any emoji"
-            onInput=${(e) => { setTyped(e.target.value); setErr(''); }} onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); useTyped(); } }} />
-          <button type="button" class="btn" disabled=${!typed.trim()} onClick=${useTyped}>Use it</button>
-        </div>
+        <h3 class="mini-head" id="ip-emoji">Icon</h3>
+        <div class="emoji-grid icon-grid">${names.map((n, i) => html`<button type="button" key=${n} autofocus=${i === at} aria-label=${SPACE_ICONS[n][0]} title=${SPACE_ICONS[n][0]}
+          aria-pressed=${String(now === n)} onClick=${() => choose({ icon: 'i:' + n, iconImage: null })}><${LineIcon} name=${n} size=${22} /></button>`)}</div>
+        <p class="small muted" style="margin:10px 0 0">Icons are plain until you point at them, then show their colour.</p>
       </section>
       <section aria-labelledby="ip-pic">
         <h3 class="mini-head" id="ip-pic">Your own picture</h3>

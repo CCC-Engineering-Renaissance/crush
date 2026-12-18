@@ -22,6 +22,7 @@ function ringPath(cx, cy, r, k) {
   return d + ` Q${p0[0].toFixed(1)} ${p0[1].toFixed(1)} ${m0[0].toFixed(1)} ${m0[1].toFixed(1)}Z`;
 }
 
+import { LineIcon, lineIconName } from '../lib/space-icons.js';
 export function Contours({ cx = 820, cy = 120, rings = 11, step = 62, labels = false, stroke = 'rgba(255,255,255,.09)' }) {
   const items = [];
   for (let i = 1; i <= rings; i++) items.push({ d: ringPath(cx, cy, i * step, i * 1.7), i });
@@ -113,12 +114,16 @@ export function SubteamPicker({ value = [], onChange, subteams, subsidiaries, ev
   </div>`;
 }
 
-// A space's icon: a picture someone uploaded, an emoji, or a hash like a chat channel (with a lock
-// when only chosen people can open it). Leads choose it in the space's settings.
+// A space's icon: a picture someone uploaded, a line drawing that takes its colour on hover
+// (lib/space-icons.js), or a hash like a chat channel (with a lock when only chosen people can open it).
+// Leads choose it in the space's settings.
 export function SpaceIcon({ space, size = 18 }) {
   const box = { width: size + 'px', height: size + 'px' };
   if (isIconImage(space?.iconImage)) return html`<span class="space-ico" style=${box}><img src=${space.iconImage} alt="" width=${size} height=${size} /></span>`;
-  if (space?.icon) return html`<span class="space-ico is-emoji" aria-hidden="true" style=${{ ...box, fontSize: Math.round(size * 0.84) + 'px' }}>${space.icon}</span>`;
+  const line = lineIconName(space?.icon);
+  if (line) return html`<${LineIcon} name=${line} size=${size} />`;
+  // An emoji from before with no drawing of its own: grey until hovered
+  if (space?.icon && !space.icon.startsWith('i:')) return html`<span class="space-ico is-emoji" aria-hidden="true" style=${{ ...box, fontSize: Math.round(size * 0.84) + 'px' }}>${space.icon}</span>`;
   return html`<${Icon} name=${space?.private ? 'hashLock' : 'hash'} size=${size} />`;
 }
-export const hasOwnIcon = (space) => !!(space && (isIconImage(space.iconImage) || space.icon));
+export const hasOwnIcon = (space) => !!(space && (isIconImage(space.iconImage) || lineIconName(space.icon) || (space.icon && !space.icon.startsWith('i:'))));
