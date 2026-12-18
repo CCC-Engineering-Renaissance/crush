@@ -1,4 +1,5 @@
-// Space icons: plain line drawings in the text colour that fill with their own colour on hover.
+// Space icons: plain line drawings in the text colour; on hover their colour fills in from the bottom
+// right corner to the top left.
 // A space saves its choice as icon: 'i:<name>'. Spaces that still have an emoji saved from before show
 // the matching drawing (EMOJI below); an emoji with no match shows in grey and gets its colours on hover.
 // Each drawing has up to three layers: .b fills with the colour, .s is lines in the colour, and .d is
@@ -68,9 +69,10 @@ export function lineIconName(icon) {
   return EMOJI[icon.replace(/\uFE0F/g, '')] || '';
 }
 
+// Two copies stacked: the plain one, and a coloured one on top that app.css wipes in on hover
 export function LineIcon({ name, size = 18 }) {
   const [, color, art] = SPACE_ICONS[name];
-  return html`<span class="space-ico is-line" aria-hidden="true" style=${{ width: size + 'px', height: size + 'px', '--ico': color }}>
-    <svg viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-      dangerouslySetInnerHTML=${{ __html: art }}></svg></span>`;
+  const svg = (cls) => html`<svg class=${cls} viewBox="0 0 24 24" width=${size} height=${size} fill="none" stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{ __html: art }}></svg>`;
+  return html`<span class="space-ico is-line" aria-hidden="true" style=${{ width: size + 'px', height: size + 'px', '--ico': color }}>${svg('base')}${svg('tint')}</span>`;
 }

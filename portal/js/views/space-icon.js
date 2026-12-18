@@ -68,7 +68,7 @@ function IconPicker({ current, onPick, close }) {
         <h3 class="mini-head" id="ip-emoji">Icon</h3>
         <div class="emoji-grid icon-grid">${names.map((n, i) => html`<button type="button" key=${n} autofocus=${i === at} aria-label=${SPACE_ICONS[n][0]} title=${SPACE_ICONS[n][0]}
           aria-pressed=${String(now === n)} onClick=${() => choose({ icon: 'i:' + n, iconImage: null })}><${LineIcon} name=${n} size=${22} /></button>`)}</div>
-        <p class="small muted" style="margin:10px 0 0">Icons are plain until you point at them, then show their colour.</p>
+        <p class="small muted" style="margin:10px 0 0">Icons are plain until you point at them, then fill with colour.</p>
       </section>
       <section aria-labelledby="ip-pic">
         <h3 class="mini-head" id="ip-pic">Your own picture</h3>

@@ -119,11 +119,12 @@ export function SubteamPicker({ value = [], onChange, subteams, subsidiaries, ev
 // Leads choose it in the space's settings.
 export function SpaceIcon({ space, size = 18 }) {
   const box = { width: size + 'px', height: size + 'px' };
-  if (isIconImage(space?.iconImage)) return html`<span class="space-ico" style=${box}><img src=${space.iconImage} alt="" width=${size} height=${size} /></span>`;
+  // A picture: in the sidebar it's grey, and its colours wipe in on hover like the drawings' (app.css)
+  if (isIconImage(space?.iconImage)) return html`<span class="space-ico is-image" style=${box}><img class="base" src=${space.iconImage} alt="" width=${size} height=${size} /><img class="tint" src=${space.iconImage} alt="" width=${size} height=${size} /></span>`;
   const line = lineIconName(space?.icon);
   if (line) return html`<${LineIcon} name=${line} size=${size} />`;
   // An emoji from before with no drawing of its own: grey until hovered
-  if (space?.icon && !space.icon.startsWith('i:')) return html`<span class="space-ico is-emoji" aria-hidden="true" style=${{ ...box, fontSize: Math.round(size * 0.84) + 'px' }}>${space.icon}</span>`;
+  if (space?.icon && !space.icon.startsWith('i:')) return html`<span class="space-ico is-emoji" aria-hidden="true" style=${{ ...box, fontSize: Math.round(size * 0.84) + 'px' }}><span class="base">${space.icon}</span><span class="tint">${space.icon}</span></span>`;
   return html`<${Icon} name=${space?.private ? 'hashLock' : 'hash'} size=${size} />`;
 }
 export const hasOwnIcon = (space) => !!(space && (isIconImage(space.iconImage) || lineIconName(space.icon) || (space.icon && !space.icon.startsWith('i:'))));
