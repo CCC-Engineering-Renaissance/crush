@@ -399,6 +399,8 @@ p{text-wrap:pretty}
 .season-logo{grid-area:logo;width:128px;height:128px;object-fit:contain;align-self:center;justify-self:end}
 .timeline .year{font-family:var(--num);font-size:2.2rem;font-weight:700;line-height:1;color:var(--deep-ink);font-variant-numeric:tabular-nums}
 .timeline p{margin-top:8px;max-width:62ch}
+/* The season under way: an ascii squid swimming over the sea floor, like a page that's still loading */
+.squid-loader{margin:12px 0 2px;font-family:var(--mono);font-size:13px;line-height:1.15;color:var(--deep-ink);white-space:pre;overflow:hidden;max-width:62ch;user-select:none}
 
 /* Sponsors */
 .sponsor-tier+.sponsor-tier{margin-top:48px}
@@ -1105,10 +1107,47 @@ const values=[
   {title:'Work as one team',text:'Mechanical, electrical, software and business students work together as one unit.'},
   {title:'Design for real conditions',text:'We build for real underwater challenges, from autonomous navigation to precise manipulation.'},
 ];
+// The 2027 row's "still loading" scene: a squid jets along the sea floor and hops over whatever comes
+// its way. Drawn as text in a <pre>. It runs only while on screen, and holds still for reduced motion.
+function squidLoader(el){
+  if(!el)return;
+  const ROWS=6,X=5,SQUID=[['  \\\\  ___  ',' ==={___o> ','  //       '],['      ___  ',' ---{___o> ','           ']];
+  const HOP=[1,2,2,3,3,3,3,3,3,2,2,2,1,1];
+  let cols=48,t=0,hop=-1,things=[],bubbles=[],timer=0;
+  const size=()=>{const w=el.clientWidth||400;cols=Math.max(26,Math.min(60,Math.floor(w/7.9)));};
+  function draw(){
+    const g=Array.from({length:ROWS},()=>Array(cols).fill(' '));
+    for(let x=0;x<cols;x++)g[ROWS-1][x]='_.-._..__-.'[(x+t)%11];
+    things.forEach(o=>{if(o.x>=0&&o.x<cols)g[ROWS-2][o.x]=o.ch;});
+    bubbles.forEach(b=>{if(b.x>=0&&b.x<cols&&b.y>=0)g[b.y][b.x]=b.y<2?'.':'o';});
+    const up=hop>=0?HOP[hop]:0,top=ROWS-4-up,art=SQUID[(t>>1)%2];
+    art.forEach((line,i)=>[...line].forEach((ch,j)=>{if(ch!==' '&&top+i>=0)g[top+i][X+j]=ch;}));
+    const dots='.'.repeat(1+(t>>2)%3);
+    el.textContent=g.map(r=>r.join('')).join('\n')+'\n loading 2027'+dots;
+  }
+  function step(){
+    t++;
+    things.forEach(o=>o.x--);things=things.filter(o=>o.x>-2);
+    if(!things.length||(things[things.length-1].x<cols-16&&Math.random()<.09))things.push({x:cols+1,ch:'Y%&#'[(Math.random()*4)|0]});
+    bubbles.forEach(b=>{b.x--;if(t%3===0)b.y--;});bubbles=bubbles.filter(b=>b.y>=0&&b.x>=0);
+    if(t%7===0)bubbles.push({x:X-1,y:ROWS-3-(hop>=0?HOP[hop]:0)});
+    if(hop>=0){hop++;if(hop>=HOP.length)hop=-1;}
+    else if(things.some(o=>o.x-(X+9)>=0&&o.x-(X+9)<=3))hop=0;
+    draw();
+  }
+  size();things=[{x:Math.round(cols*.7),ch:'Y'}];draw();
+  const still=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const run=on=>{clearInterval(timer);timer=0;if(on&&!still.matches)timer=setInterval(step,110);};
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>run(es[0].isIntersecting)).observe(el);else run(true);
+  still.addEventListener&&still.addEventListener('change',()=>run(false));
+  window.addEventListener('resize',()=>{size();draw();});
+}
 const timeline=[
   {year:'2024',logo:'season-2024.webp',title:'Pioneer Class: 1st place, world championship',text:'In our first year, Crush Depth won the 2024 MATE ROV World Championship in the Pioneer Class, along with the Grover Award. Robert Voss received the Oceaneering ROV Co-Pilot Award. Our name is the maximum depth a vessel can withstand.'},
   {year:'2025',logo:'season-2025.webp',title:'Explorer Class: our first year in the top division',text:"Our first year in the Explorer Class, the competition's most advanced division. We didn't win, but we pushed our technical limits and gained knowledge for the seasons ahead."},
   {year:'2026',logo:'season-2026.webp',title:'Explorer Class: Best Marketing Display',text:'Back in the Explorer Class with refined systems, Crush Depth won the Best Marketing Display award for our branding, outreach and competition presence. Jack Jackson was named Engineering Presentation MVP for presenting our technical design to the judges.'},
+  // the season under way: its row shows a small ascii squid swimming along instead of results (see squidLoader)
+  {year:'2027',logo:'season-2027.webp',logoAlt:'Crush Depth 2027 commemorative patch',title:'2027 season: loading',loading:true,text:'We’re currently designing and building this year’s ROV. Stay tuned. (;'},
 ];
 const impactRows=[
   {title:'Collaborate across disciplines',text:'We partner with clubs like MEDLIFE and programs like MESA to connect engineering with biology, medicine and community service.'},
@@ -1218,7 +1257,8 @@ function renderAll(){
   document.getElementById('impact-rows').innerHTML=itemList(impactRows);
   document.getElementById('sponsor-benefit-rows').innerHTML=itemList(sponsorBenefits);
   // Each season: the year, what happened, and that year's MATE ROV Competition logo on the right.
-  document.getElementById('timeline-rows').innerHTML=timeline.map(t=>`<li><div class="year">${esc(t.year)}</div><div class="season-body"><h3 class="h3">${esc(t.title)}</h3><p>${esc(t.text)}</p></div>${t.logo?`<img class="season-logo" src="${esc(t.logo)}" alt="${esc(t.year)} MATE ROV Competition logo" width="256" height="256" loading="lazy" decoding="async">`:''}</li>`).join('');
+  document.getElementById('timeline-rows').innerHTML=timeline.map(t=>`<li><div class="year">${esc(t.year)}</div><div class="season-body"><h3 class="h3">${esc(t.title)}</h3>${t.loading?'<pre class="squid-loader" aria-hidden="true"></pre>':''}<p>${esc(t.text)}</p></div>${t.logo?`<img class="season-logo" src="${esc(t.logo)}" alt="${esc(t.logoAlt||t.year+' MATE ROV Competition logo')}" width="256" height="256" loading="lazy" decoding="async">`:''}</li>`).join('');
+  squidLoader(document.querySelector('.squid-loader'));
   document.getElementById('subteams').innerHTML=subteamData.map(s=>`<div class="subteam" style="--c:${s.c}"><h3 class="h3">${esc(s.title)}</h3><p>${esc(s.desc)}</p><ul class="chip-row" style="margin-top:16px">${s.tags.map(t=>`<li class="chip">${esc(t)}</li>`).join('')}</ul></div>`).join('');
   document.getElementById('exec-lead').innerHTML=execData.slice(0,2).map(personCard).join('');
   document.getElementById('exec-rest').innerHTML=execData.slice(2).map(personCard).join('');
