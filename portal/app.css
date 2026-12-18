@@ -113,6 +113,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+html { font-synthesis-weight: none; } /* never a faked bold: Serif Gothic's own weights only */
 body {
   font-family: var(--font-ui);
   font-size: 15px;

@@ -57,7 +57,7 @@ function personFallback(img,txt){var p=img.parentElement;p.innerHTML='';var d=do
   color-scheme:light;
 }
 *{margin:0;padding:0;box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;font-synthesis-weight:none}
 body{font-family:var(--font);font-size:17px;line-height:1.6;background:var(--bg);color:var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit;text-underline-offset:3px}
@@ -135,7 +135,7 @@ p{text-wrap:pretty}
 /* Home hero */
 .hero{padding:64px 0 56px;border-bottom:1px solid var(--line)}
 .hero-copy{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:end}
-.hero-title{font-size:clamp(3rem,1rem + 5.6vw,6.6rem);line-height:.94;font-weight:750;letter-spacing:-.012em;color:var(--ink)}
+.hero-title{font-size:clamp(3rem,1rem + 5.6vw,6.6rem);line-height:.98;font-weight:400;letter-spacing:0;color:var(--ink)}
 .hero-lede{font-size:clamp(1.06rem,1rem + .3vw,1.2rem);line-height:1.58;color:var(--text);max-width:30em}
 .hero-side .actions{margin-top:26px}
 .hero.enter .hero-title,.hero.enter .hero-side{animation:rise .7s cubic-bezier(.22,1,.36,1) both}
