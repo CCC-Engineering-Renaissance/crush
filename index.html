@@ -442,6 +442,53 @@ p{text-wrap:pretty}
 /* The season under way: an ascii squid swimming over the sea floor, glowing like a page that's still loading */
 .squid-loader{margin:14px 0 4px;font-family:var(--mono);font-size:13px;line-height:1.15;color:#9BF1FF;text-shadow:0 0 14px rgba(120,225,255,.55);white-space:pre;overflow:hidden;max-width:62ch;user-select:none}
 
+/* Sponsors: "Built with". The 2026 vehicle with each sponsor's part called out like a technical drawing: a pin
+   on the part, a leader line, and a label hanging from a shelf line. The picture's empty margins hold the
+   labels. Under 1180px the labels become a numbered list below a closer view of the vehicle, and the pins
+   carry the numbers. Data: builtWith. The script puts .on on a part's pin, line and label together. */
+.built{position:relative;margin:-48px 0 44px}
+.built-art{position:relative;aspect-ratio:16/9}
+.built-layer{position:absolute;inset:0}
+.built-layer>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.built-lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.built-lines line{stroke:var(--muted);stroke-width:1px;vector-effect:non-scaling-stroke;transition:stroke .2s}
+.built-lines line.on{stroke:var(--deep-ink)}
+.built-pin{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--deep);box-shadow:0 0 0 3px var(--bg-2),0 0 0 4px var(--deep);font-size:0;transition:background-color .2s,box-shadow .2s}
+.built-pin.on{background:var(--lime);box-shadow:0 0 0 3px var(--bg-2),0 0 0 4px var(--lime-ink)}
+.built-pin::after{content:"";position:absolute;inset:-9px;border-radius:50%}
+.built-list{list-style:none;position:absolute;inset:0;pointer-events:none}
+.built-list li{position:absolute;left:0;top:calc(var(--at)*1%);width:24%;padding-top:14px;border-top:1px solid var(--muted);pointer-events:auto;transition:border-color .2s}
+.built-list li.r{left:auto;right:0;width:21.5%}
+.built-list li.on{border-top-color:var(--deep-ink)}
+.built-list h3{margin-top:8px;font-size:16.5px;line-height:1.3;font-weight:650;color:var(--ink)}
+.built-list p{margin-top:3px;font-size:14.5px;line-height:1.45}
+/* sponsor logos are made for white, so each sits on a light plate (as on the sponsor wall) */
+.built-logo{display:inline-flex;align-items:center;justify-content:center;height:42px;min-width:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.built-logo img{height:24px;width:auto;max-width:150px;object-fit:contain}
+.built-logo .logo-text{font-size:13.5px;font-weight:700;line-height:1;color:#111318;white-space:nowrap}
+.built-trip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:20px 44px;align-items:center;margin-top:44px;padding:28px 32px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 1px 0 var(--line)}
+.built-trip p{margin-top:8px;font-size:15.5px;max-width:64ch}
+.built-trip ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:384px;max-width:100%}
+.built-trip .built-logo{display:flex;width:100%}
+.built-trip .built-logo img{max-width:100%}
+@media (max-width:1180px){
+  .built{margin:0}
+  .built-art{overflow:hidden;aspect-ratio:3/2;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+  .built-layer{inset:auto;left:-27%;top:50%;width:150%;aspect-ratio:16/9;transform:translateY(-52%)}
+  .built-lines{display:none}
+  .built-pin{width:22px;height:22px;margin:-11px 0 0 -11px;box-shadow:0 0 0 2px var(--card);color:#fff;font:500 12px/22px var(--mono);text-align:center}
+  .built-pin.on{color:#111318;box-shadow:0 0 0 2px var(--card)}
+  .built-list{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;margin-top:10px;pointer-events:auto;counter-reset:built}
+  .built-list li,.built-list li.r{position:relative;top:auto;right:auto;width:auto;padding:20px 0 20px 36px;border-top:0;border-bottom:1px solid var(--line-2)}
+  .built-list li::before{counter-increment:built;content:counter(built);position:absolute;left:0;top:27px;width:22px;height:22px;border-radius:50%;background:var(--deep);color:#fff;font:500 12px/22px var(--mono);text-align:center;transition:background-color .2s,color .2s}
+  .built-list li.on::before{background:var(--lime);color:#111318}
+  .built-trip{grid-template-columns:minmax(0,1fr);margin-top:36px}
+}
+@media (max-width:640px){
+  .built-list{grid-template-columns:minmax(0,1fr)}
+  .built-trip{padding:22px 20px}
+}
+
 /* Sponsors */
 .sponsor-tier+.sponsor-tier{margin-top:48px}
 .sponsor-tier h3{font-size:16px;font-weight:650;color:var(--text);display:flex;align-items:center;gap:10px;margin-bottom:18px}
@@ -567,6 +614,12 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
 .strip li:hover img{filter:none;opacity:1}
 .sponsor .logo{align-self:stretch;height:84px;padding:10px 18px;border-radius:10px;background:#EEF1F5}
 .sponsor .logo-text{color:#111318}
+.built-logo{background:#EEF1F5;border-color:transparent}
+.built-pin{background:var(--ink);box-shadow:0 0 0 3px var(--bg-2),0 0 0 4px var(--ink)}
+@media (max-width:1180px){
+  .built-pin{box-shadow:0 0 0 2px var(--card);color:#111318}
+  .built-list li::before{background:var(--ink);color:#111318}
+}
 }
 </style>
 </head>
@@ -1074,6 +1127,18 @@ footer{background:var(--bg-2);border-top:1px solid var(--line)}
     </div>
   </header>
 
+  <!-- Built with: the 2026 vehicle with each sponsor's part called out (data: builtWith, builtTrip) -->
+  <section class="section alt">
+    <div class="wrap">
+      <div class="section-head"><h2 class="h2">Built with our sponsors</h2><p class="lede">G.K.Alloy, our 2026 vehicle, and who is behind each part of it.</p></div>
+      <div class="built" id="built-with">
+        <div class="built-art"><div class="built-layer"><img src="rov-poster.webp" alt="G.K.Alloy, rendered from its CAD model" width="1600" height="900" loading="lazy" decoding="async"></div></div>
+        <ul class="built-list"></ul>
+      </div>
+      <div class="built-trip" id="built-trip"></div>
+    </div>
+  </section>
+
   <section class="section">
     <div class="wrap">
       <div class="section-head"><h2 class="h2">Why sponsor</h2></div>
@@ -1241,6 +1306,23 @@ const advisorData=[
   {name:'Benjamin Bohan, M.S.',role:'Faculty advisor',img:'benjamin.png',desc:'Provides guidance and institutional support for Engineering Renaissance.'},
   {name:'Gurinder Khaira, M.S.',role:'Faculty advisor',img:'gurinder.png',desc:'Supports the team with mentorship and academic direction.'},
 ];
+// Built with: what each sponsor put into the 2026 vehicle, from that season's technical document (its
+// accounting tables and acknowledgements). The Seasats parts are not in the document; the team told us.
+// x and y pin the part on rov-poster.webp, in percent. side and at place the label on wide screens: left
+// or right, and how far down the picture its shelf line sits, in percent. A sponsor with no logo file
+// shows its name instead.
+const builtWith=[
+  {k:'thruster',x:30.2,y:42,side:'l',at:14,name:'Seasats',logo:'sponsor-seasats.png',part:'Thruster and pressure sensor',text:'Seasats gave a thruster, its speed controller and a Blue Robotics pressure sensor.'},
+  {k:'vision',x:43.5,y:54.5,side:'l',at:52,name:'OpenMV',logo:'sponsor-openmv.png',part:'Onboard vision',text:'OpenMV gave two Cam RT1062 cameras. One rides on board.'},
+  {k:'servos',x:40.8,y:63.5,side:'l',at:77,name:'Blue Trail Engineering',logo:'sponsor-bluetrail.png',part:'Manipulator',text:'Blue Trail Engineering gave the two servos that close the gripper and turn its wrist.'},
+  {k:'backplate',x:63.6,y:30.2,side:'r',at:10,name:'ADCO Manufacturing',part:'Housing backplate',text:'We designed the aluminum backplate. ADCO Manufacturing made it at no cost to the team.'},
+  {k:'printed',x:75.8,y:33.5,side:'r',at:42,name:'3D Printing Elves',logo:'sponsor-3dprintingelves.png',part:'Printed parts',text:'3D Printing Elves donated the filament we printed with, for the vehicle and the float.'},
+  {k:'design',x:64.3,y:66.5,side:'r',at:72,name:'Dassault Systèmes',logo:'sponsor-dassault.png',part:'Design and simulation',text:'Designed in SOLIDWORKS, where stress and flow simulations checked the chassis.'},
+];
+// The part no pin can point at: getting there. Travel was $28,943.16 of the $32,001.05 the 2026 season spent.
+const builtTrip={title:'And the trip to the world championship',
+  text:'Getting the team and the vehicle to Newfoundland cost $28,943, which was 90% of what the 2026 season spent. CCC MESA, the Associated Student Government and the State Center Community College Foundation helped make the trip possible, and sponsorships from Culture Fresno, Forward Advantage Foundation, Seasats and the City of Fresno went toward the season.',
+  sponsors:[{name:'MESA',logo:'sponsor-mesa.png'},{name:'ASG',logo:'sponsor-asg.png'},{name:'Culture Fresno',logo:'sponsor-culturefresno.png'},{name:'Forward Advantage Foundation',logo:'sponsor-forwardadvantage.png'},{name:'Seasats',logo:'sponsor-seasats.png'},{name:'City of Fresno',logo:'sponsor-cityoffresno.png'}]};
 const sponsorBenefits=[
   {title:'Brand visibility',text:'Your logo on the ROV, team apparel and our marketing materials.'},
   {title:'Community impact',text:'Support STEM education and inspire the next generation of engineers.'},
@@ -1272,6 +1354,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function itemList(arr){return arr.map(v=>`<div class="item"><h3 class="h3">${esc(v.title)}</h3><p>${esc(v.text)}</p></div>`).join('')}
 // Logos in the strip get the same visual weight: about the same area, whatever their shape.
 function sizeLogo(img){const a=img.naturalWidth/img.naturalHeight||3;const h=Math.min(54,Math.max(22,Math.sqrt(4800/a)));img.style.height=h+'px';img.style.maxWidth='none'}
+// Logos on the Built-with plates: the same idea at a smaller size, so a square seal and a long wordmark read alike.
+function plateLogo(img){const a=img.naturalWidth/img.naturalHeight||3;img.style.height=Math.min(30,Math.max(16,Math.sqrt(2600/a)))+'px'}
 // A missing sponsor logo shows the sponsor's name in its place.
 function logoFallback(img){const t=document.createElement('span');t.className='logo-text';t.textContent=img.dataset.name;img.replaceWith(t)}
 function initialsOf(name){return name.split(',')[0].trim().split(/\s+/).filter(w=>/^[A-Za-z]/.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join('')}
@@ -1318,6 +1402,16 @@ function renderAll(){
   document.getElementById('about-values').innerHTML=itemList(values);
   document.getElementById('impact-rows').innerHTML=itemList(impactRows);
   document.getElementById('sponsor-benefit-rows').innerHTML=itemList(sponsorBenefits);
+  // Built with: pins and leader lines on the picture, a label for each, and the trip below
+  const plate=b=>`<span class="built-logo">${b.logo?`<img src="${esc(b.logo)}" alt="${esc(b.name)}" data-name="${esc(b.name)}" loading="lazy" decoding="async" onload="plateLogo(this)" onerror="logoFallback(this)">`:`<span class="logo-text">${esc(b.name)}</span>`}</span>`;
+  const bw=document.getElementById('built-with');
+  bw.querySelector('.built-layer').insertAdjacentHTML('beforeend',`<svg class="built-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${builtWith.map(b=>`<line data-k="${b.k}" x1="${b.side==='l'?24:78.5}" y1="${b.at}" x2="${b.x}" y2="${b.y}"/>`).join('')}</svg>`
+    +builtWith.map((b,i)=>`<span class="built-pin" data-k="${b.k}" style="--x:${b.x};--y:${b.y}" aria-hidden="true">${i+1}</span>`).join(''));
+  bw.querySelector('.built-list').innerHTML=builtWith.map(b=>`<li class="${b.side}" data-k="${b.k}" style="--at:${b.at}">${plate(b)}<h3>${esc(b.part)}</h3><p>${esc(b.text)}</p></li>`).join('');
+  const lit=(e,on)=>{const t=e.target.closest&&e.target.closest('[data-k]');if(t)bw.querySelectorAll(`[data-k="${t.dataset.k}"]`).forEach(x=>x.classList.toggle('on',on))};
+  bw.addEventListener('pointerover',e=>lit(e,true));
+  bw.addEventListener('pointerout',e=>lit(e,false));
+  document.getElementById('built-trip').innerHTML=`<div><h3 class="h3">${esc(builtTrip.title)}</h3><p>${esc(builtTrip.text)}</p></div><ul>${builtTrip.sponsors.map(b=>`<li>${plate(b)}</li>`).join('')}</ul>`;
   // Each season: the year, what happened, and that year's MATE ROV Competition logo on the right.
   document.getElementById('timeline-rows').innerHTML=timeline.map(t=>`<li><span class="dive-depth" aria-hidden="true">${esc(t.depth)}</span><div class="dive-when"><span class="year">${esc(t.year)}</span><span class="dive-zone" aria-hidden="true">${esc(t.zone)}</span></div><div class="season-body"><h3 class="h3">${esc(t.title)}</h3>${t.loading?'<pre class="squid-loader" aria-hidden="true"></pre>':''}<p>${esc(t.text)}</p>${t.doc?`<a class="btn btn-ghost btn-sm" href="${esc(t.doc)}">${esc(t.year)} technical document <small>PDF, ${esc(t.docSize)}</small></a>`:''}</div>${t.logo?`<img class="season-logo" src="${esc(t.logo)}" alt="${esc(t.logoAlt||t.year+' MATE ROV Competition logo')}" width="256" height="256" loading="lazy" decoding="async">`:''}</li>`).join('');
   squidLoader(document.querySelector('.squid-loader'));
