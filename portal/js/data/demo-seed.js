@@ -248,7 +248,7 @@ export function buildSeed() {
   mk('pg-designlog', 'cd-leads', null, 'ROV design log', '📐', [p('Decisions, trade-offs and test results, one entry per change.'), h('Thruster layout', 3), p('Moved to a vectored 4 + 2 layout for better strafing. See the CAD in #chassis.')], 'u-priya', 9);
   mk('pg-budget', 'cd-mgmt', null, 'Season budget and travel', '💵', [p('What we’ve spent, what’s left and what travel will cost.'), drive('2026–27 budget', 'application/vnd.google-apps.spreadsheet')], 'u-hannah', 5);
   mk('pg-sponsors', 'cd-mgmt', null, 'Sponsorship pipeline', '🤝', [p('Who we are talking to and where each conversation stands.'), drive('Sponsor tracker', 'application/vnd.google-apps.spreadsheet')], 'u-hannah', 3);
-  mk('pg-brand', 'cd-marketing', null, 'Brand guide', '🎨', [p('Colors: deep #273784, sky #2CB5DE, lime #98C741. Headlines in Chakra Petch.'), drive('Logo pack', 'application/vnd.google-apps.folder')], 'u-emily', 20);
+  mk('pg-brand', 'cd-marketing', null, 'Brand guide', '🎨', [p('Colors: deep #273784, sky #2CB5DE, lime #98C741. Type in ITC Serif Gothic.'), drive('Logo pack', 'application/vnd.google-apps.folder')], 'u-emily', 20);
   mk('pg-pool', 'cd-float', null, 'Pool test checklist', '🏊', [
     ul([todo('Charge the topside battery', true), todo('Pressure-test the electronics can', false), todo('Pack spare props and zip ties', false), todo('Assign a safety diver', false)], 'checklist'),
   ], 'u-diego', 1);

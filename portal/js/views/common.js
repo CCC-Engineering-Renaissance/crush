@@ -29,7 +29,7 @@ export function Contours({ cx = 820, cy = 120, rings = 11, step = 62, labels = f
   return html`<svg class="contours" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     ${items.map(({ d, i }) => html`<path key=${i} d=${d} fill="none" stroke=${i % 4 === 0 ? 'rgba(171,225,224,.2)' : stroke} stroke-width=${i % 4 === 0 ? 1.4 : 1} />`)}
     ${labels && [4, 8].map((i) => html`<text key=${'t' + i} x=${cx - i * step * 0.92} y=${cy + 6} fill="rgba(171,225,224,.45)"
-      font-family="Chakra Petch, sans-serif" font-size="13" letter-spacing="1">${i * 10} m</text>`)}
+      font-family="Serif Gothic, DM Sans, sans-serif" font-size="13" letter-spacing="1">${i * 10} m</text>`)}
   </svg>`;
 }
 

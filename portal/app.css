@@ -1,23 +1,27 @@
 /* Engineering Renaissance member portal
    Brand: ink #111318, deep #273784, sky #2CB5DE, lime #98C741, teal #55A8AA, mist #ABE1E0.
-   Type: DM Sans for everything, Chakra Petch for numbers and readouts (as on the public site),
+   Type: ITC Serif Gothic for everything, numbers included (as on the public site),
    DM Mono for the sign-in art and code.
    Primary actions are the club's deep blue, the same on the public site, the sign-in screens
    and inside the portal. */
 
-/* Fonts are self-hosted (SIL Open Font License): DM Sans, Chakra Petch, DM Mono.
-   The public site loads the DM Sans and Chakra Petch files from here too. */
+/* Fonts are self-hosted. ITC Serif Gothic is a licensed font (the club's licence); DM Sans and DM Mono are
+   under the SIL Open Font License. The public site loads these files from here too. */
+/* ITC Serif Gothic for everything but code and the ASCII art: Regular for text (weights up to 500),
+   ExtraBold for anything bold (600 and 700), Black for 800 and up. The family has no weight in between, so
+   the ranges below keep browsers from faking one. DM Sans stays as the fallback for the few symbols Serif
+   Gothic lacks (arrows, check marks) and for italics. */
+@font-face{font-family:'Serif Gothic';font-style:normal;font-weight:100 549;font-display:swap;src:url(assets/fonts/serif-gothic-regular.woff2) format('woff2')}
+@font-face{font-family:'Serif Gothic';font-style:normal;font-weight:550 799;font-display:swap;src:url(assets/fonts/serif-gothic-extrabold.woff2) format('woff2')}
+@font-face{font-family:'Serif Gothic';font-style:normal;font-weight:800 1000;font-display:swap;src:url(assets/fonts/serif-gothic-black.woff2) format('woff2')}
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap; src: url(assets/fonts/dm-sans-latin-wght-normal.woff2) format('woff2'); }
 @font-face { font-family: 'DM Sans'; font-style: italic; font-weight: 100 1000; font-display: swap; src: url(assets/fonts/dm-sans-latin-wght-italic.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 500; font-display: swap; src: url(assets/fonts/chakra-petch-latin-500-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 600; font-display: swap; src: url(assets/fonts/chakra-petch-latin-600-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-style: normal; font-weight: 700; font-display: swap; src: url(assets/fonts/chakra-petch-latin-700-normal.woff2) format('woff2'); }
 @font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(assets/fonts/dm-mono-latin-400-normal.woff2) format('woff2'); }
 @font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(assets/fonts/dm-mono-latin-500-normal.woff2) format('woff2'); }
 
 :root {
-  --font-ui: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-num: 'Chakra Petch', 'DM Sans', system-ui, sans-serif;
+  --font-ui: 'Serif Gothic', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: 'Serif Gothic', 'DM Sans', system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --ink: #111318;
@@ -160,7 +164,7 @@ p { text-wrap: pretty; }
 }
 .wordmark { display: flex; align-items: center; gap: 10px; padding: 2px 8px 18px; text-decoration: none; color: #fff; }
 .wordmark img { width: 34px; height: 34px; object-fit: contain; flex: none; }
-.wordmark b { display: block; font-weight: 700; font-size: 14.5px; line-height: 1.2; letter-spacing: -.01em; }
+.wordmark b { display: block; font-weight: 700; font-size: 14.5px; line-height: 1.2; letter-spacing: 0; }
 .wordmark small { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.25; color: var(--rail-dim); }
 
 .rail-clock {
@@ -286,7 +290,7 @@ p { text-wrap: pretty; }
 /* ───────── Page header ───────── */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 .page-head h1 {
-  font-family: var(--font-num); font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -.01em; margin: 0;
+  font-family: var(--font-num); font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: 0; margin: 0;
 }
 .page-head p { margin: 6px 0 0; color: var(--text-2); max-width: 62ch; }
 .page-head .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -376,7 +380,7 @@ p { text-wrap: pretty; }
 .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; }
 .readout { padding: 16px 20px; border-left: 1px solid var(--line); }
 .readout:first-child { border-left: 0; }
-.readout .v { font-family: var(--font-num); font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: -.01em; }
+.readout .v { font-family: var(--font-num); font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: 0; }
 .readout .v small { font-size: 15px; color: var(--text-3); margin-left: 3px; font-weight: 500; }
 .readout .k { font-size: 13px; color: var(--text-2); margin-top: 2px; }
 @media (max-width: 600px) {
@@ -573,7 +577,7 @@ p { text-wrap: pretty; }
 .space-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1000px) { .space-layout { grid-template-columns: minmax(0, 1fr); } }
 .task-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 12px; font-size: 14px; color: var(--text-2); }
-.task-summary .big { font-family: var(--font-num); font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.02em; color: var(--text); margin-right: -6px; }
+.task-summary .big { font-family: var(--font-num); font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: 0; color: var(--text); margin-right: -6px; }
 .task-summary .fact { padding-left: 12px; border-left: 1px solid var(--line); }
 .bad-text { color: var(--bad); font-weight: 700; }
 .status-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--panel-2); }
@@ -650,7 +654,7 @@ p { text-wrap: pretty; }
 .doc-title { display: flex; align-items: flex-start; gap: 12px; margin: 6px 0 4px; }
 .doc-title .emoji-btn { font-size: 40px; line-height: 1; background: none; border: 0; padding: 4px; border-radius: 10px; cursor: pointer; }
 .doc-title .emoji-btn:hover { background: var(--hover); }
-.doc-title h1, .doc-title input { font-family: var(--font-ui); font-size: 38px; font-weight: 700; line-height: 1.15; letter-spacing: -.015em; margin: 0; flex: 1; min-width: 0; }
+.doc-title h1, .doc-title input { font-family: var(--font-ui); font-size: 38px; font-weight: 700; line-height: 1.15; letter-spacing: 0; margin: 0; flex: 1; min-width: 0; }
 .doc-title input { border: 0; background: none; padding: 0; color: var(--text); }
 .doc-title input:focus { outline: none; box-shadow: none; }
 @media (max-width: 600px) { .doc-title h1, .doc-title input { font-size: 28px; } .doc-title .emoji-btn { font-size: 30px; } }
@@ -661,7 +665,7 @@ p { text-wrap: pretty; }
 
 .prose { font-size: 16px; line-height: 1.7; color: var(--text); }
 .prose > * { margin: 0 0 14px; }
-.prose h2 { font-size: 26px; line-height: 1.25; margin: 30px 0 10px; letter-spacing: -.01em; }
+.prose h2 { font-size: 26px; line-height: 1.25; margin: 30px 0 10px; letter-spacing: 0; }
 .prose h3 { font-size: 21px; line-height: 1.3; margin: 24px 0 8px; }
 .prose h4 { font-size: 17px; margin: 20px 0 6px; }
 .prose ul, .prose ol { padding-left: 24px; }
@@ -836,7 +840,7 @@ p { text-wrap: pretty; }
 .gate-top { display: flex; align-items: center; padding: 20px clamp(20px, 4vw, 48px) 0; }
 .gate-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--g-ink); text-decoration: none; border-radius: 8px; padding: 4px 6px 4px 0; }
 .gate-brand img { width: 32px; height: 32px; object-fit: contain; flex: none; }
-.gate-brand b { display: block; font-weight: 700; font-size: 15px; line-height: 1.2; letter-spacing: -.01em; }
+.gate-brand b { display: block; font-weight: 700; font-size: 15px; line-height: 1.2; letter-spacing: 0; }
 .gate-brand small { display: block; font-size: 13px; line-height: 1.25; color: var(--g-muted); }
 .gate-hero {
   flex: 1;
@@ -855,10 +859,10 @@ p { text-wrap: pretty; }
   font-size: clamp(2.75rem, 1.5rem + 3.4vw, 4.6rem);
   line-height: 1;
   font-weight: 720;
-  letter-spacing: -.038em;
+  letter-spacing: -.012em;
   text-wrap: balance;
 }
-.gate-title.small { font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3.1rem); letter-spacing: -.03em; }
+.gate-title.small { font-size: clamp(2.25rem, 1.6rem + 1.6vw, 3.1rem); letter-spacing: -.012em; }
 .gate-lede { margin: 22px 0 0; max-width: 34em; font-size: 1.125rem; line-height: 1.55; color: var(--g-text); text-wrap: pretty; }
 .gate-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .gate .btn:not(.btn-primary) { border-color: var(--g-line); background: var(--g-box); box-shadow: 0 1px 0 var(--g-line); color: var(--g-ink); }
@@ -1050,7 +1054,7 @@ article.is-hidden { border-style: dashed; background: var(--panel-2); }
 @media (prefers-reduced-motion: reduce) { .install-sheet { animation: none; } }
 .install-head { display: flex; gap: 12px; align-items: center; }
 .install-head img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
-.install-head h2 { margin: 0; font-size: 16.5px; line-height: 1.25; letter-spacing: -.01em; }
+.install-head h2 { margin: 0; font-size: 16.5px; line-height: 1.25; letter-spacing: 0; }
 .install-head p { margin: 2px 0 0; font-size: 14px; color: var(--text-2); }
 .install-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: step; }
 .install-steps li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; line-height: 1.35; counter-increment: step; }
