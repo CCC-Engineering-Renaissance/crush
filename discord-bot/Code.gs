@@ -786,9 +786,10 @@ function newTasks_(cfg, out, props, now) {
   var first = !props.getProperty('DM_TASKS_SINCE');
   var seen = Number(props.getProperty('TASKS_SEEN') || 0);
   var known = (props.getProperty('TASK_SPACES') || '').split(',');
-  var spaces = spaceList_(cfg), names = {}, since = {};
+  var spaces = spaceList_(cfg), names = {}, since = {}, channels = {};
   spaces.forEach(function (sp) {
     names[sp.id] = sp.name;
+    if (/^\d{15,22}$/.test(sp.channel || '')) channels[sp.id] = sp.channel;
     since[sp.id] = !first && seen && known.indexOf(sp.id) >= 0 ? seen - 120000 : 0; // two minutes' overlap
   });
   var tasks = changedTasks_(cfg, spaces, since, props, now), byId = {}, all = props.getProperties();
@@ -809,10 +810,12 @@ function newTasks_(cfg, out, props, now) {
       .filter(function (e) { return assignees.indexOf(e.uid) >= 0; });
     var updated = t.updatedAt instanceof Date ? t.updatedAt.getTime() : 0;
     var recent = now - updated <= DM_TASK_DAYS * 86400000;
+    var fresh = [];                                               // people newly on this task, for the space's channel
     assignees.forEach(function (uid) {
       var entry = told.filter(function (e) { return e.uid === uid; })[0];
       if (entry && !entry.owed) return;
       if (entry && !recent) { entry.owed = false; return; }       // the DM never went: old news now, give up
+      if (!entry && !first && recent) fresh.push(uid);            // the channel hears about it even if they assigned it to themselves
       if (!entry && (first || !recent || uid === t.createdBy)) { told.push({ uid: uid }); return; }
       var main = t.parentId ? byId[t.parentId] || (byId[t.parentId] = task_(cfg, t.spaceId, t.parentId)) : null;
       var about = [main ? 'part of ' + clip_(main.title || 'Untitled', 80) : '', names[t.spaceId] ? '#' + names[t.spaceId] : '',
@@ -829,6 +832,8 @@ function newTasks_(cfg, out, props, now) {
     });
     var value = told.map(function (e) { return e.uid + (e.owed ? '~' : ''); }).join(',');
     if (value !== (all[key] || '')) props.setProperty(key, value);
+    // After the record above is saved, so a failed post can never make the DMs go out twice
+    if (fresh.length && channels[t.spaceId]) taskToChannel_(cfg, out, channels[t.spaceId], t, fresh, names[t.spaceId], byId);
     if (/~/.test(value)) stillOwed[t.id] = t.spaceId;
   });
   props.setProperty('DM_OWED', JSON.stringify(stillOwed));
@@ -837,11 +842,30 @@ function newTasks_(cfg, out, props, now) {
   if (first) props.setProperty('DM_TASKS_SINCE', new Date(now).toISOString());
 }
 
-// Spaces' ids and names, remembered for ten minutes
+// A space can name a Discord channel (Space settings in the portal, admins only). Each time one of its tasks
+// is assigned, the bot posts it there once, so the whole channel sees it. The person still gets their DM.
+// Names are plain text, not mentions: nobody is pinged twice. A post that fails is logged, not retried.
+function taskToChannel_(cfg, out, channelId, t, uids, spaceName, byId) {
+  var who = uids.map(function (uid) { return (out.person(uid) || {}).name || 'a member'; });
+  var main = t.parentId && byId[t.parentId] ? byId[t.parentId] : null;
+  var about = [t.due ? 'due ' + dueDate_(t.due) : '', t.priority === 'high' ? 'high priority' : '', main ? 'part of ' + clip_(main.title || 'Untitled', 80) : ''].filter(Boolean);
+  var by = t.createdBy && uids.indexOf(t.createdBy) < 0 ? (out.person(t.createdBy) || {}).name : '';
+  var text = '📌 **' + clip_(t.title || 'Untitled', 200) + '** → ' + who.join(', ')
+    + (about.length ? '\n' + capital_(about.join(' · ')) : '')
+    + '\n' + (by ? 'Assigned by ' + by + ' · ' : '') + '<' + cfg.portalUrl + '#/s/' + t.spaceId + '/board?task=' + t.id + '>';
+  try {
+    discord_(cfg, 'post', '/channels/' + channelId + '/messages', { content: text, allowed_mentions: { parse: [] } });
+  } catch (e) {
+    console.warn('Couldn’t post the task "' + clip_(t.title || 'Untitled', 60) + '" in the Discord channel set for #' + (spaceName || t.spaceId) + ': '
+      + (e.status === 403 || e.status === 404 ? 'the bot can’t see or write in that channel. Add the bot to the channel, or fix the channel in the space’s settings.' : e.message));
+  }
+}
+
+// Spaces' ids, names and Discord channels, remembered for ten minutes
 function spaceList_(cfg) {
   var cache = CacheService.getScriptCache(), hit = cache.get('space_list');
   if (hit) return JSON.parse(hit);
-  var list = listDocs_(cfg, 'spaces', ['name']).map(function (s) { return { id: s.id, name: s.name || '' }; });
+  var list = listDocs_(cfg, 'spaces', ['name', 'discordChannel']).map(function (s) { return { id: s.id, name: s.name || '', channel: s.discordChannel || '' }; });
   try { cache.put('space_list', JSON.stringify(list), 600); } catch (e) { /* too big to cache; fine */ }
   return list;
 }

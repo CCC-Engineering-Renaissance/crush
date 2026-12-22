@@ -270,6 +270,19 @@ exactly, unless two subteams share the name: Crush Depth and Prosthetic both hav
 link each to its own role. Fill in a subsidiary's **Discord role** (like `MATE`) to post for all its
 subteams at once. Run **checkSetup** in the script editor any time to see the current links.
 
+### Posting a space's new tasks in a Discord channel
+
+So a whole group sees what's been assigned (the officers, say), a space can name a Discord channel. Each time one of
+its tasks is assigned, the bot posts the task, who has it and its due date there. The person still gets their own DM.
+
+1. In Discord, right-click the channel and choose **Copy Link**. If the channel is private, add the bot to it first
+   (channel settings → Permissions → add the bot, with View Channel and Send Messages).
+2. In the portal, open the space → **Space settings** (admins only) → paste the link under
+   **Discord channel for new tasks** → Save.
+
+The bot picks the change up within ten minutes. Posts use names, not @mentions, so nobody is pinged twice. Everyone
+in that channel can read the task names, so think before pointing a private space at a public channel.
+
 ### 8d. Notifications on phones and computers
 
 Members can get notifications that pop up as **ER Portal** on their phone or computer, even with the

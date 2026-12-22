@@ -5,7 +5,7 @@ import { html, useState, useEffect, Icon, Avatar, Loading, useAsync, useNow, toa
 import { useStore, subteamById, isLead } from '../lib/store.js';
 import { href } from '../lib/router.js';
 import { isoDate, addDays, startOfDay, fmtDate, fmtTime, relTime } from '../lib/time.js';
-import { COLUMNS, useMembers, dueLabel } from './tasks.js';
+import { COLUMNS, useMembers, dueLabel, DoneCheck, byUrgency } from './tasks.js';
 import { TeamAvailability } from './availability.js';
 
 const SOON_DAYS = 14;
@@ -14,6 +14,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // ───────── Tasks: the status split, then everything due in the next two weeks ─────────
 export function SpaceTasks({ space, canEdit }) {
   const api = useStore((s) => s.api);
+  const me = useStore((s) => s.profile.uid);
   const members = useMembers();
   const [tasks, setTasks] = useState(null);
   useEffect(() => api.watchTasks(space.id, setTasks, (e) => { setTasks([]); toastError(e); }), [api, space.id]);
@@ -26,7 +27,7 @@ export function SpaceTasks({ space, canEdit }) {
   const overdue = open.filter((t) => t.due && t.due < today);
   const thisWeek = open.filter((t) => t.due && t.due >= today && t.due <= weekOut);
   const blocked = open.filter((t) => t.status === 'blocked');
-  const due = open.filter((t) => t.due && t.due <= soon).sort((a, b) => a.due.localeCompare(b.due) || (a.order || 0) - (b.order || 0));
+  const due = open.filter((t) => t.due && t.due <= soon).sort(byUrgency);
   const undated = open.filter((t) => !t.due).length;
   const counts = COLUMNS.map(([key, label]) => ({ key, label, n: tasks.filter((t) => (t.status || 'todo') === key).length }));
   const facts = [
@@ -52,9 +53,9 @@ export function SpaceTasks({ space, canEdit }) {
       const status = COLUMNS.find(([k]) => k === (t.status || 'todo'))?.[1] || 'To do';
       const main = t.parentId && tasks.find((x) => x.id === t.parentId);
       return html`<li key=${t.id}>
-        <i class=${'st-dot st-' + (t.status || 'todo')} title=${status}></i>
-        <span class="grow"><a class="title" href=${href(`/s/${space.id}/board?task=${t.id}`)}>${t.priority === 'high' && html`<span class="prio-high" title="High priority">! </span>`}${t.title}</a>
-          <div class="meta">${status}${people.length ? ` · ${people.map((p) => p.name.split(' ')[0]).join(', ')}` : ' · Nobody yet'}${main ? ` · Part of ${main.title}` : ''}</div></span>
+        <${DoneCheck} t=${t} spaceId=${space.id} canEdit=${canEdit} canMove=${canEdit || (t.assignees || []).includes(me)} />
+        <span class="grow"><a class="title" href=${href(`/s/${space.id}/board?task=${t.id}`)}>${t.title}</a>
+          <div class="meta"><i class=${'st-dot st-' + (t.status || 'todo')} aria-hidden="true"></i>${status}${t.priority === 'high' ? ' · High priority' : ''}${people.length ? ` · ${people.map((p) => p.name.split(' ')[0]).join(', ')}` : ' · Nobody yet'}${main ? ` · Part of ${main.title}` : ''}</div></span>
         <span class="avatars" aria-hidden="true">${people.slice(0, 3).map((p) => html`<${Avatar} key=${p.uid} person=${p} size=${24} />`)}</span>
         <span class=${'small nowrap due' + (late ? ' late' : '')}>${label}</span>
       </li>`;

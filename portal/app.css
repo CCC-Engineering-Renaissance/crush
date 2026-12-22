@@ -564,14 +564,41 @@ p { text-wrap: pretty; }
 .column.drop { border-color: var(--sky); box-shadow: var(--focus); }
 .column-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; font-weight: 700; font-size: 14px; }
 .column-head .n { color: var(--text-3); font-weight: 600; }
+/* A card: the round tick that finishes the task, then a button that opens it */
 .task {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
-  display: flex; flex-direction: column; gap: 8px; text-align: left; width: 100%; font-size: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 10px 10px; margin-bottom: 8px;
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; font-size: 14px;
 }
+.task-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+.task-open:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.task[draggable=true] { cursor: grab; }
+.task.is-done .t { color: var(--text-3); text-decoration: line-through; font-weight: 500; }
+.prio-pill { padding: 1px 7px; border-radius: 9px; background: var(--bad-bg); color: var(--bad); font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+/* The tick: an empty ring until the task is done. The ::after widens what a finger can hit. */
+.done-check {
+  --s: 22px; position: relative; flex: none; width: var(--s); height: var(--s); margin-top: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; background: var(--panel); border: 2px solid var(--text-3); color: transparent; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.done-check::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+.done-check svg { stroke-width: 3; }
+.done-check:hover { border-color: var(--ok); color: var(--ok); }
+.done-check:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.done-check.on { background: var(--ok); border-color: var(--ok); color: var(--panel); }
+.done-check.on:hover { background: var(--panel); color: var(--ok); }
+.done-check.busy { opacity: .5; }
+.done-check.off { cursor: default; border-color: var(--line-2); }
+.done-check.off::after { display: none; }
+.done-check.off.on { background: var(--ok); border-color: var(--ok); }
+.due-list .meta .st-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+.board-links { margin-top: 8px; }
+.board-links summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text-2); padding: 6px 0 12px; }
 .task:hover { border-color: var(--line-2); }
 .task.dragging { opacity: .5; }
 .task .t { font-weight: 600; line-height: 1.35; }
-.task .foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-3); }
+.task .foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--text-3); }
+.task .foot .due { white-space: nowrap; }
+.task .foot .avatars { margin-left: auto; }
 .task .due.late { color: var(--bad); font-weight: 700; }
 .prio-high { color: var(--bad); }
 /* Space home: tasks and pages on the left; the linked subteam and Drive on the right */
@@ -636,6 +663,12 @@ p { text-wrap: pretty; }
 .file-badge.video { background: #00695C; }
 .add-task { width: 100%; justify-content: flex-start; color: var(--text-3); }
 @media (max-width: 900px) { .board { grid-template-columns: repeat(4, minmax(78vw, 1fr)); scroll-snap-type: x mandatory; } .column { scroll-snap-align: start; } .board.by-person { grid-auto-columns: minmax(78vw, 1fr); } }
+/* Phones: the columns stack into one list you scroll down, with nothing to swipe sideways */
+@media (max-width: 700px) {
+  .board, .board.by-person { display: flex; flex-direction: column; overflow: visible; scroll-snap-type: none; gap: 12px; }
+  .column { min-height: 0; }
+  .page-head .actions .search { width: 100% !important; }
+}
 
 /* ───────── Calendar ───────── */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); background: var(--panel); border-radius: var(--r-panel); overflow: hidden; }

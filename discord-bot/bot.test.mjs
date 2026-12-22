@@ -499,6 +499,38 @@ test('missing settings say exactly what to add', () => {
 
 const tick = () => { world.props.DM_LAST = '0'; return bot.run_({ recheck: false }); }; // as if five minutes had passed
 
+test('a space with a Discord channel gets one post per assignment, self-assigned included; the DMs still go out', () => {
+  const now = Date.now();
+  world.docs.spaces = { s1: { name: 'officers', discordChannel: '555000111222333444' }, s2: { name: 'electrical' }, s3: { name: 'bad', discordChannel: 'general' } };
+  world.tasks = [{ id: 't0', spaceId: 's1', title: 'From before', status: 'todo', priority: 'normal', assignees: ['u-sofia'], createdBy: 'u-priya', updatedAt: new Date(now) }];
+  bot.setup();
+  tick();
+  assert.equal(world.replies.length, 0, 'nothing about tasks from before the bot');
+
+  world.tasks.push(
+    { id: 't1', spaceId: 's1', title: 'Book the pool', status: 'todo', priority: 'high', due: '2026-12-05', assignees: ['u-sofia', 'u-priya'], createdBy: 'u-priya', updatedAt: new Date(now) },
+    { id: 't2', spaceId: 's2', title: 'Wire the tether', status: 'todo', priority: 'normal', assignees: ['u-sofia'], createdBy: 'u-priya', updatedAt: new Date(now) },
+    { id: 't3', spaceId: 's3', title: 'No channel really', status: 'todo', priority: 'normal', assignees: ['u-sofia'], createdBy: 'u-priya', updatedAt: new Date(now) },
+  );
+  tick();
+  assert.equal(world.replies.length, 1, 'only the space with a real channel ID');
+  const post = world.replies[0];
+  assert.equal(post.channel, '555000111222333444');
+  assert.match(post.content, /^📌 \*\*Book the pool\*\* → Sofia, Priya\nDue .+ · high priority\n<https:\/\/engineeringrenaissance\.org\/portal\/#\/s\/s1\/board\?task=t1>$/);
+  assert.deepEqual(post.allowed_mentions, { parse: [] }, 'names only: nobody is pinged twice');
+  assert.equal(world.dms.length, 3, 'Sofia still gets her own DM for each task; Priya assigned herself');
+
+  tick();
+  assert.equal(world.replies.length, 1, 'no repeats');
+
+  world.tasks.push({ id: 't4', spaceId: 's1', title: 'Email the dean', status: 'todo', priority: 'normal', assignees: ['u-sofia'], createdBy: 'u-priya', updatedAt: new Date(now) });
+  tick();
+  assert.match(world.replies[1].content, /^📌 \*\*Email the dean\*\* → Sofia\nAssigned by Priya · <https:/);
+
+  world.tasks[1].assignees.push('u-max'); tick();
+  assert.match(world.replies[2].content, /^📌 \*\*Book the pool\*\* → Max\n/, 'someone added later gets a post of their own');
+});
+
 test('a newly assigned task DMs each assignee once; tasks from before the bot, old ones and self-assigned ones send nothing', () => {
   const now = Date.now(), day = 86400e3;
   world.docs.spaces = { s1: { name: 'electrical' } };

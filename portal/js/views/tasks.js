@@ -1,5 +1,5 @@
 // Tasks: a kanban board per space, plus "My tasks" across every space.
-import { html, useState, useEffect, useMemo, useRef, Icon, Avatar, Modal, openModal, Field, MultiSelect, Seg, Loading, Empty, useAsync, toast, toastError, confirmDialog } from '../lib/ui.js';
+import { html, useState, useEffect, useMemo, useRef, Icon, Avatar, Modal, openModal, Field, MultiSelect, Seg, Menu, Loading, Empty, useAsync, toast, toastError, confirmDialog } from '../lib/ui.js';
 import { useStore, setState, getState, isLead, spaceById, canSeeSpace, visibleSpaces, spaceLabel } from '../lib/store.js';
 import { useRoute, href, go } from '../lib/router.js';
 import { isoDate, parseIsoDate, fmtShortDate, addDays, startOfDay, relTime } from '../lib/time.js';
@@ -27,6 +27,39 @@ export const dueLabel = (due, status) => {
   return ['Due ' + fmtShortDate(parseIsoDate(due)), false];
 };
 
+// Most urgent first: overdue and soonest due at the top, high priority ahead of the rest on the same day,
+// tasks with no date last (in the order they were added). Finished tasks: most recently finished first.
+const when = (v) => (v ? new Date(v).getTime() || 0 : 0);
+export function byUrgency(a, b) {
+  if (a.status === 'done' || b.status === 'done') return (b.status === 'done') - (a.status === 'done') || when(b.completedAt) - when(a.completedAt);
+  return (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high') || (a.order || 0) - (b.order || 0);
+}
+
+// Finishing (or reopening) a task, from anywhere it's shown. People on the task can always do it;
+// so can anyone who may edit the space. Finishing offers an Undo for a few seconds.
+export async function setTaskDone(t, done, { canEdit, undo = true } = {}) {
+  const { api, profile } = getState();
+  const save = (status) => api.saveTask({ id: t.id, spaceId: t.spaceId, status, order: t.order || Date.now(), completedAt: status === 'done' ? new Date() : null }, profile, { assigneeOnly: !canEdit });
+  await save(done ? 'done' : t.status === 'done' ? 'todo' : t.status);
+  if (done && undo) toast(`Done: ${t.title}`, { timeout: 6000, action: { label: 'Undo', run: () => save(t.status === 'done' ? 'todo' : t.status).catch(toastError) } });
+}
+
+// The round tick beside a task. Filled when it's done; click to flip it.
+export function DoneCheck({ t, spaceId, canMove, canEdit, onChange, size = 22 }) {
+  const [busy, setBusy] = useState(false);
+  const done = t.status === 'done';
+  const flip = async (e) => {
+    e.stopPropagation(); e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try { await setTaskDone({ ...t, spaceId: t.spaceId || spaceId }, !done, { canEdit }); onChange?.(); } catch (x) { toastError(x); }
+    setBusy(false);
+  };
+  if (!canMove) return html`<span class=${'done-check off' + (done ? ' on' : '')} style=${`--s:${size}px`} title=${done ? 'Done' : 'Only leads and people on this task can finish it'}>${done && html`<${Icon} name="check" size=${Math.round(size * 0.62)} />`}</span>`;
+  return html`<button type="button" class=${'done-check' + (done ? ' on' : '') + (busy ? ' busy' : '')} style=${`--s:${size}px`} role="checkbox" aria-checked=${String(done)}
+    aria-label=${(done ? 'Done. Mark as not done: ' : 'Mark as done: ') + t.title} title=${done ? 'Mark as not done' : 'Mark as done'} onClick=${flip}><${Icon} name="check" size=${Math.round(size * 0.62)} /></button>`;
+}
+
 // ───────── My tasks ─────────
 export function MyTasks() {
   useTitle('Tasks');
@@ -48,11 +81,10 @@ export function MyTasks() {
     ['Due this week', tasks.filter((t) => t.status !== 'done' && t.due && t.due >= today && t.due <= weekOut)],
     ['Later', tasks.filter((t) => t.status !== 'done' && t.due && t.due > weekOut)],
     ['No due date', tasks.filter((t) => t.status !== 'done' && !t.due)],
-    ['Done', tasks.filter((t) => t.status === 'done').slice(0, 10)],
-  ].filter(([, l]) => l.length);
+    ['Done', tasks.filter((t) => t.status === 'done').sort(byUrgency).slice(0, 10)],
+  ].filter(([, l]) => l.length).map(([label, l]) => [label, label === 'Done' ? l : l.slice().sort(byUrgency)]);
   return html`<div class="content">
-    <div class="page-head"><div><h1>Tasks</h1><p>Everything assigned to you, across every space. Each space also has its own board.</p></div></div>
-    <div class="chips" style="margin-bottom:20px">${spaces.map((s) => html`<a key=${s.id} class="chip chip-toggle" style="text-decoration:none" href=${href(`/s/${s.id}/board`)}><${SpaceIcon} space=${s} size=${14} />${spaceLabel(s)}</a>`)}</div>
+    <div class="page-head"><div><h1>Tasks</h1><p>Everything assigned to you, across every space. Tick the circle when one is done.</p></div></div>
     ${res.loading && !res.data ? html`<${Loading} />` : !groups.length
       ? html`<div class="panel"><${Empty} title="Nothing assigned to you">Open a space’s board to pick something up, or ask a lead what needs doing.</${Empty}></div>`
       : groups.map(([label, list]) => html`<section key=${label} style="margin-bottom:20px">
@@ -60,14 +92,15 @@ export function MyTasks() {
           <div class="panel"><ul class="list list-flush">${list.map((t) => {
             const sp = spaceById(t.spaceId); const d = dueLabel(t.due, t.status);
             return html`<li key=${t.id}>
-              <button class="btn btn-sm btn-icon btn-quiet" aria-label=${t.status === 'done' ? 'Mark not done' : 'Mark done'} title=${t.status === 'done' ? 'Mark not done' : 'Mark done'}
-                onClick=${async () => { try { await api.saveTask({ id: t.id, spaceId: t.spaceId, status: t.status === 'done' ? 'todo' : 'done', order: t.order, completedAt: t.status === 'done' ? null : new Date() }, profile, { assigneeOnly: true }); setTick(tick + 1); } catch (e) { toastError(e); } }}>
-                <${Icon} name=${t.status === 'done' ? 'check' : 'tasks'} size=${20} /></button>
+              <${DoneCheck} t=${t} canMove onChange=${() => setTick((n) => n + 1)} size=${24} />
               <span class="grow"><a class="title" href=${href(`/s/${t.spaceId}/board?task=${t.id}`)} style=${t.status === 'done' ? 'text-decoration:line-through;color:var(--text-3)' : ''}>${parents.data?.[t.parentId] && html`<span class="muted" style="font-weight:500">${parents.data[t.parentId].title} › </span>`}${t.title}</a>
                 <div class="meta">${sp ? `#${spaceLabel(sp)}` : ''}${t.status !== 'todo' && t.status !== 'done' ? `, ${COLUMNS.find(([k]) => k === t.status)?.[1]}` : ''}</div></span>
               ${d && html`<span class="small nowrap" style=${d[1] ? 'color:var(--bad);font-weight:700' : 'color:var(--text-3)'}>${d[0]}</span>`}
             </li>`;
           })}</ul></div></section>`)}
+    <details class="board-links"><summary>Open a space’s board</summary>
+      <div class="chips">${spaces.map((s) => html`<a key=${s.id} class="chip chip-toggle" style="text-decoration:none" href=${href(`/s/${s.id}/board`)}><${SpaceIcon} space=${s} size=${14} />${spaceLabel(s)}</a>`)}</div>
+    </details>
   </div>`;
 }
 
@@ -81,6 +114,7 @@ export function Board({ spaceId }) {
   const [tasks, setTasks] = useState(null);
   const [mine, setMine] = useState(false);
   const [subCards, setSubCards] = useState(false);
+  const [oldDone, setOldDone] = useState(false);   // Done shows the last two weeks until asked for the rest
   // By status (the usual columns) or by person (a column for each assignee); remembered on this device
   const [view, setView] = useState(() => { try { return localStorage.getItem('er-board-view') === 'person' ? 'person' : 'status'; } catch { return 'status'; } });
   const pickView = (v) => { setView(v); try { localStorage.setItem('er-board-view', v); } catch { /* private mode */ } };
@@ -141,7 +175,7 @@ export function Board({ spaceId }) {
       <div class="column-head">${c.person ? html`<${Avatar} person=${c.person} size=${22} /><span class="who">${c.person.uid === profile.uid ? 'You' : c.person.name}</span>` : 'Nobody yet'}
         <span class="n">${c.tasks.filter((t) => t.status !== 'done').length} open</span></div>
       ${canEdit && html`<${QuickAdd} spaceId=${spaceId} status="todo" assignees=${c.person ? [c.person.uid] : []} />`}
-      ${c.tasks.map((t) => html`<${Card} key=${t.id} t=${t} members=${members} parent=${parentOf(t)} kids=${kids[t.id]} spaceId=${spaceId} showStatus />`)}
+      ${c.tasks.map((t) => html`<${Card} key=${t.id} t=${t} members=${members} parent=${parentOf(t)} kids=${kids[t.id]} spaceId=${spaceId} showStatus canEdit=${canEdit} canMove=${canEdit || !!t.assignees?.includes(profile.uid)} />`)}
       ${!c.tasks.length && html`<p class="tiny muted" style="padding:4px 6px;margin:0">Nothing here.</p>`}
     </section>`)}</div>`;
   };
@@ -149,50 +183,62 @@ export function Board({ spaceId }) {
   return html`<div class="content wide">
     <div class="crumbs"><a href=${href('/s/' + space.id)} class="row" style="gap:4px"><${SpaceIcon} space=${space} size=${15} />${space.name}</a><${Icon} name="chevronRight" /><span>Task board</span></div>
     <div class="page-head">
-      <div><h1>#${space.name} tasks</h1><p>${view === 'person' ? 'Who’s on what, most urgent first. Click a card for details.' : canEdit ? 'Drag cards between columns. Click a card for details.' : 'Leads manage this board. You can move tasks assigned to you.'}</p></div>
+      <div><h1>#${space.name} tasks</h1><p>${view === 'person' ? 'Who’s on what, most urgent first. Tick the circle when a task is done.' : canEdit ? 'Tick the circle when a task is done. Open a card to change anything else.' : 'Leads manage this board. You can move tasks assigned to you.'}</p></div>
       <div class="actions">
         <div class="search" style="width:220px"><${Icon} name="search" /><input class="input" type="search" placeholder="Find a task" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
         <${Seg} label="View" value=${view} onChange=${pickView} options=${[['status', 'By status'], ['person', 'By person']]} />
         <${Seg} label="Show" value=${mine ? 'mine' : 'all'} onChange=${(v) => setMine(v === 'mine')} options=${[['all', 'Everyone'], ['mine', 'Mine']]} />
-        ${view === 'status' && Object.keys(kids).length > 0 && html`<${Seg} label="Subtasks" value=${subCards ? 'cards' : 'inside'} onChange=${(v) => setSubCards(v === 'cards')} options=${[['inside', 'Inside their task'], ['cards', 'As cards']]} />`}
-        ${canEdit && html`<button class="btn" onClick=${() => openTaskImport({ space, tasks: tasks || [], members })}><${Icon} name="upload" />Import CSV</button>`}
+        <${Menu} label="More board options" btnClass="btn btn-icon" items=${[
+          view === 'status' && Object.keys(kids).length > 0 && { label: subCards ? 'Keep subtasks inside their task' : 'Show subtasks as their own cards', icon: 'tasks', onClick: () => setSubCards(!subCards) },
+          canEdit && { label: 'Import tasks from a CSV file', icon: 'upload', onClick: () => openTaskImport({ space, tasks: tasks || [], members }) },
+        ]} />
       </div>
     </div>
     ${!tasks ? html`<${Loading} />` : view === 'person' ? byPerson() : html`<div class="board">
       ${COLUMNS.map(([key, label]) => {
-        const list = shown.filter((t) => t.status === key).sort((a, b) => (a.order || 0) - (b.order || 0));
-        return html`<section key=${key} class=${'column' + (over === key ? ' drop' : '')} aria-label=${label}
+        const every = shown.filter((t) => t.status === key).sort(byUrgency);
+        // Done keeps the last two weeks in view, so the column doesn't grow for ever
+        const cutoff = Date.now() - 14 * 864e5;
+        const list = key === 'done' && !oldDone && !q ? every.filter((t) => !t.completedAt || when(t.completedAt) >= cutoff) : every;
+        const hidden = every.length - list.length;
+        return html`<section key=${key} class=${'column col-' + key + (over === key ? ' drop' : '')} aria-label=${label}
           onDragOver=${(e) => { if (dragId) { e.preventDefault(); setOver(key); } }}
           onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
           onDrop=${(e) => { e.preventDefault(); setOver(null); const t = (tasks || []).find((x) => x.id === dragId); setDragId(null); if (t) move(t, key); }}>
-          <div class="column-head">${label}<span class="n">${list.length}</span></div>
-          ${canEdit && html`<${QuickAdd} spaceId=${spaceId} status=${key} />`}
+          <div class="column-head">${label}<span class="n">${every.length}</span></div>
+          ${canEdit && key !== 'done' && html`<${QuickAdd} spaceId=${spaceId} status=${key} />`}
           ${list.map((t) => html`<${Card} key=${t.id} t=${t} members=${members} dragging=${dragId === t.id} parent=${parentOf(t)} kids=${kids[t.id]}
-            draggable=${canEdit || t.assignees?.includes(profile.uid)} onDragStart=${() => setDragId(t.id)} onDragEnd=${() => { setDragId(null); setOver(null); }} spaceId=${spaceId} />`)}
-          ${!list.length && html`<p class="tiny muted" style="padding:4px 6px;margin:0">${key === 'done' ? 'Finished work lands here.' : 'Nothing here.'}</p>`}
+            draggable=${canEdit || t.assignees?.includes(profile.uid)} onDragStart=${() => setDragId(t.id)} onDragEnd=${() => { setDragId(null); setOver(null); }} spaceId=${spaceId}
+            canEdit=${canEdit} canMove=${canEdit || !!t.assignees?.includes(profile.uid)} />`)}
+          ${hidden > 0 && html`<button class="btn btn-sm btn-quiet add-task" onClick=${() => setOldDone(true)}>Show ${hidden} finished earlier</button>`}
+          ${!every.length && html`<p class="tiny muted" style="padding:4px 6px;margin:0">${key === 'done' ? 'Finished work lands here.' : 'Nothing here.'}</p>`}
         </section>`;
       })}
     </div>`}
   </div>`;
 }
 
-function Card({ t, members, dragging, draggable, onDragStart, onDragEnd, spaceId, parent, kids, showStatus }) {
+function Card({ t, members, dragging, draggable, onDragStart, onDragEnd, spaceId, parent, kids, showStatus, canMove, canEdit }) {
   const d = dueLabel(t.due, t.status);
   const done = (kids || []).filter((k) => k.status === 'done').length;
   const people = (t.assignees || []).map((uid) => members.find((m) => m.uid === uid) || { uid, name: '?' });
-  return html`<button class=${'task' + (dragging ? ' dragging' : '')} draggable=${draggable ? 'true' : 'false'}
-    onDragStart=${(e) => { if (!onDragStart) return; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); onDragStart(); }} onDragEnd=${onDragEnd}
-    onClick=${() => openTask(t, spaceId)}>
-    ${parent && html`<span class="t-parent">Part of ${parent.title}</span>`}
-    <span class="t">${t.priority === 'high' && html`<span class="prio-high" title="High priority">! </span>`}${t.title}</span>
-    ${kids?.length > 0 && html`<span class="t-progress"><span class="bar" aria-hidden="true"><i style=${`width:${Math.round((done / kids.length) * 100)}%`}></i></span>${done} of ${kids.length} subtasks done</span>`}
-    <span class="foot">
-      ${showStatus && html`<span class="t-status"><i class=${'st-' + t.status} aria-hidden="true"></i>${COLUMNS.find(([k]) => k === t.status)?.[1]}</span>`}
-      ${d && html`<span class=${'due' + (d[1] && t.status !== 'done' ? ' late' : '')}>${d[0]}</span>`}
-      <span class="spacer"></span>
-      ${people.length > 0 && html`<span class="avatars">${people.slice(0, 3).map((p) => html`<${Avatar} key=${p.uid} person=${p} size=${22} />`)}</span>`}
-    </span>
-  </button>`;
+  // The tick and the card's own button sit side by side: a button can't hold another button.
+  return html`<div class=${'task' + (dragging ? ' dragging' : '') + (t.status === 'done' ? ' is-done' : '')} draggable=${draggable ? 'true' : 'false'}
+    onDragStart=${(e) => { if (!onDragStart) return; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); onDragStart(); }} onDragEnd=${onDragEnd}>
+    <${DoneCheck} t=${t} spaceId=${spaceId} canMove=${canMove} canEdit=${canEdit} />
+    <button type="button" class="task-open" onClick=${() => openTask(t, spaceId)}>
+      ${parent && html`<span class="t-parent">Part of ${parent.title}</span>`}
+      <span class="t">${t.title}</span>
+      ${kids?.length > 0 && html`<span class="t-progress"><span class="bar" aria-hidden="true"><i style=${`width:${Math.round((done / kids.length) * 100)}%`}></i></span>${done} of ${kids.length} subtasks done</span>`}
+      <span class="foot">
+        ${t.priority === 'high' && t.status !== 'done' && html`<span class="prio-pill">High priority</span>`}
+        ${showStatus && html`<span class="t-status"><i class=${'st-' + t.status} aria-hidden="true"></i>${COLUMNS.find(([k]) => k === t.status)?.[1]}</span>`}
+        ${d && html`<span class=${'due' + (d[1] && t.status !== 'done' ? ' late' : '')}>${d[0]}</span>`}
+        <span class="spacer"></span>
+        ${people.length > 0 && html`<span class="avatars">${people.slice(0, 3).map((p) => html`<${Avatar} key=${p.uid} person=${p} size=${22} />`)}</span>`}
+      </span>
+    </button>
+  </div>`;
 }
 
 function QuickAdd({ spaceId, status, assignees = [] }) {
@@ -239,6 +285,16 @@ function TaskEditor({ task, spaceId, close }) {
       toast('Task saved.'); close();
     } catch (e) { toastError(e); setBusy(false); }
   };
+  // Finish (or reopen) it in one click. Any other edits made in this window are saved with it.
+  const finish = async () => {
+    const status = task.status === 'done' ? 'todo' : 'done';
+    setBusy(true);
+    try {
+      if (canEdit && f.title.trim()) await api.saveTask({ id: task.id, spaceId, title: f.title.trim(), description: f.description.trim(), status, assignees: f.assignees, due: f.due || null, priority: f.priority, labels: task.labels || [], order: task.order || Date.now(), completedAt: status === 'done' ? new Date() : null, parentId: subs.length ? null : (f.parentId || null) }, profile);
+      else await api.saveTask({ id: task.id, spaceId, status, order: task.order || Date.now(), completedAt: status === 'done' ? new Date() : null }, profile, { assigneeOnly: true });
+      toast(status === 'done' ? `Done: ${f.title.trim() || task.title}` : 'Task reopened.'); close();
+    } catch (e) { toastError(e); setBusy(false); }
+  };
   const remove = async () => {
     const n = subs.length;
     const body = n ? `“${task.title}” and its ${n === 1 ? 'subtask' : n + ' subtasks'} will be removed from the board.` : `“${task.title}” will be removed from the board.`;
@@ -270,7 +326,9 @@ function TaskEditor({ task, spaceId, close }) {
   const doneN = subs.filter((x) => x.status === 'done').length;
   return html`<${Modal} title=${canEdit ? (task.parentId ? 'Subtask' : 'Task') : task.title} onClose=${close} wide
     footer=${html`${canDelete && html`<button class="btn btn-danger left" onClick=${remove}><${Icon} name="trash" />Delete</button>`}
-      ${canMove ? html`<button class="btn" onClick=${close}>Cancel</button><button class="btn btn-primary" onClick=${save} disabled=${busy}>Save task</button>` : html`<button class="btn" onClick=${close}>Close</button>`}`}>
+      ${canMove ? html`<button class="btn" onClick=${close}>Cancel</button>
+        <button class="btn" onClick=${finish} disabled=${busy}><${Icon} name=${task.status === 'done' ? 'history' : 'check'} />${task.status === 'done' ? 'Reopen' : 'Mark done'}</button>
+        <button class="btn btn-primary" onClick=${save} disabled=${busy}>Save task</button>` : html`<button class="btn" onClick=${close}>Close</button>`}`}>
     ${parent && html`<p class="small" style="margin:0 0 14px">Part of <button class="link-btn" onClick=${() => switchTo(parent)}>${parent.title}</button></p>`}
     <div class="form-grid">
       ${canEdit && html`<${Field} label="Title" full><input class="input" value=${f.title} maxlength="200" onInput=${(e) => setF({ ...f, title: e.target.value })} /></${Field}>`}

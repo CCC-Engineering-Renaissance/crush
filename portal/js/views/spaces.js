@@ -331,7 +331,7 @@ export function SpaceSettings({ space, preset = {}, close }) {
     name: space?.name || '', description: space?.description || '', memberEdit: space ? !!space.memberEdit : true,
     subsidiaryId: space ? (space.subsidiaryId || '') : (preset.subsidiaryId || ''), subteamId: space?.subteamId || '',
     private: space ? !!space.private : false, driveFolder: content?.driveFolder || null,
-    icon: space?.icon || '', iconImage: space?.iconImage || null,
+    icon: space?.icon || '', iconImage: space?.iconImage || null, discordChannel: space?.discordChannel || '',
   });
   const pickIcon = () => openIconPicker({ ...f, name: f.name.trim() }, (look) => setF((cur) => ({ ...cur, ...look })));
   const [link, setLink] = useState('');
@@ -347,10 +347,13 @@ export function SpaceSettings({ space, preset = {}, close }) {
   const save = async () => {
     const name = f.name.trim();
     if (!name) return setErr('Name the space.');
+    // A Discord channel link ends in the channel's ID; a bare ID is fine too
+    const channel = f.discordChannel.trim() ? (f.discordChannel.trim().match(/^(?:https:\/\/(?:\w+\.)?discord(?:app)?\.com\/channels\/\d{15,22}\/)?(\d{15,22})\/?$/) || [])[1] : null;
+    if (channel === undefined) return setErr('For the Discord channel, paste the channel’s link: in Discord, right-click the channel and choose Copy Link.');
     setBusy(true);
     try {
       const meta = { name, description: f.description.trim(), memberEdit: f.memberEdit, icon: f.icon, iconImage: f.iconImage };
-      const grouping = { subsidiaryId: f.subsidiaryId || null, subteamId: f.subteamId || null, private: f.private };
+      const grouping = { subsidiaryId: f.subsidiaryId || null, subteamId: f.subteamId || null, private: f.private, discordChannel: channel };
       let id = space?.id;
       if (isNew) id = await api.createSpace({ ...meta, ...grouping, order: getState().spaces.length + 1 }, { driveFolder: f.driveFolder });
       else {
@@ -384,6 +387,9 @@ export function SpaceSettings({ space, preset = {}, close }) {
         <label class="check"><input type="radio" name="sp-private" checked=${f.private} onChange=${() => setF({ ...f, private: true })} /><span>Only people you add (private)</span></label></div>`}
       <label class="check full"><input type="checkbox" checked=${f.memberEdit} onChange=${(e) => setF({ ...f, memberEdit: e.target.checked })} />
         <span>Everyone who can open it can add and edit pages and tasks<br /><span class="small muted">Turn off for spaces only leads should change, like officer docs.</span></span></label>
+      ${admin && html`<${Field} full label="Discord channel for new tasks (optional)"
+        hint=${`The portal bot posts there each time a task in this space is assigned, so the whole channel sees it. The person still gets their own message.${f.private ? ' This space is private: everyone in that channel will see its task names.' : ''} Add the bot to the channel if it’s a private one.`}>
+        <input class="input" inputmode="url" maxlength="120" placeholder="Paste the channel’s link (right-click the channel in Discord, Copy Link)" value=${f.discordChannel} onInput=${(e) => setF({ ...f, discordChannel: e.target.value })} /></${Field}>`}
       <div class="field full"><span>Google Drive folder</span>
         ${f.driveFolder ? html`<div class="row"><span class="chip"><${Icon} name="folder" size=${14} />${f.driveFolder.name || 'Drive folder'}</span><button class="link-btn small" onClick=${() => setF({ ...f, driveFolder: null })}>Remove</button></div>`
         : html`<div class="row wrap">${driveConfigured() && html`<button class="btn btn-sm" type="button" onClick=${pickFolder}><${Icon} name="cloud" />Choose from Google Drive</button>`}
