@@ -435,6 +435,99 @@ service cloud.firestore {
         || (canEditSpace(existing().spaceId) && existing().createdBy == uid());
     }
 
+    // ───────────── finance: purchases and reimbursements ─────────────
+    // config/finance (admins write it, like the rest of config) lists who runs this:
+    //   managers  = Treasurers. Admins always count as one.
+    //   approvers = the Executive Board officers who give the second approval.
+    // A purchase goes requested → approved → bought → verified → submitted → paid → closed
+    // (portal/js/lib/finance.js). What these rules guarantee, whatever the website does:
+    //   · people see only their own purchases, unless they are on one of those two lists
+    //   · nothing counts as approved without two signatures from two different people,
+    //     one of them a Treasurer, neither of them the person who asked
+    //   · an approval is signed by the person giving it, at the server's time
+    //   · only a Treasurer checks receipts and records what ASG did
+    function financeDoc() { return /databases/$(database)/documents/config/finance; }
+    function onFinanceList(k) {
+      return exists(financeDoc()) && k in get(financeDoc()).data && uid() in get(financeDoc()).data[k];
+    }
+    function financeManager() { return admin() || (active() && onFinanceList('managers')); }
+    function financeApprover() { return financeManager() || (active() && onFinanceList('approvers')); }
+    function purchaseDoc(p) { return /databases/$(database)/documents/purchases/$(p); }
+    function amount(v) { return v is number && v > 0 && v <= 100000; }
+    function validRequest(d) {
+      return str(d.item, 1, 120) && str(d.description, 1, 1000) && amount(d.estimate)
+        && d.project in ['crush', 'fall', 'intro', 'prosthetic', 'community', 'operational', 'fundraising', 'marketing', 'travel', 'other']
+        && optStr(d, 'team', 60) && (!('link' in d) || d.link == '' || httpsLink(d, 'link')) && d.agreed == true;
+    }
+    function validReceipt(r) {
+      return r is map && amount(r.total) && r.date is timestamp && str(r.vendor, 1, 80)
+        && (r.link == '' || httpsLink(r, 'link')) && r.photo is bool && r.clubOnly is bool && optStr(r, 'note', 500)
+        && r.at == request.time;
+    }
+    // Once a purchase is past "requested" it must carry both signatures.
+    function signedOff(d) {
+      return d.status in ['requested', 'denied', 'cancelled']
+        || (d.fin != null && d.lead != null && d.fin.uid != d.lead.uid
+            && d.fin.uid != d.requesterUid && d.lead.uid != d.requesterUid && amount(d.approvedAmount) && str(d.code, 1, 16));
+    }
+    // A signature that changed in this write has to be the writer's own, made now.
+    function ownSignature(k) {
+      return !(k in changedKeys()) || incoming()[k] == null
+        || (incoming()[k].uid == uid() && incoming()[k].name == me().name && incoming()[k].at == request.time);
+    }
+    match /purchases/{id} {
+      allow read: if active() && (existing().requesterUid == uid() || financeApprover());
+      allow create: if active() && incoming().requesterUid == uid() && incoming().requesterName == me().name
+        && incoming().status == 'requested' && incoming().fin == null && incoming().lead == null && incoming().code == null
+        && incoming().createdAt == request.time && validRequest(incoming());
+      // The person who asked: edit or cancel before it's approved, turn in the receipt, confirm the payment.
+      allow update: if active() && existing().requesterUid == uid() && (
+        (existing().status == 'requested' && existing().fin == null && existing().lead == null && incoming().status == 'requested'
+          && onlyChanged(['item', 'description', 'link', 'project', 'team', 'estimate', 'agreed', 'updatedAt']) && validRequest(incoming()))
+        || (existing().status == 'requested' && incoming().status == 'cancelled' && onlyChanged(['status', 'updatedAt']))
+        || (existing().status == 'approved' && incoming().status == 'bought'
+          && onlyChanged(['receipt', 'status', 'sentBack', 'updatedAt']) && validReceipt(incoming().receipt) && incoming().sentBack == null)
+        || (existing().status == 'paid' && incoming().status == 'closed' && onlyChanged(['confirm', 'status', 'updatedAt'])
+          && incoming().confirm.name == me().name && incoming().confirm.at == request.time)
+      );
+      // The other officer's approval (or refusal) of someone else's request.
+      allow update: if financeApprover() && existing().requesterUid != uid() && existing().status == 'requested'
+        && onlyChanged(['lead', 'status', 'denyReason', 'deniedBy', 'updatedAt'])
+        && incoming().status in ['requested', 'approved', 'denied'] && ownSignature('lead') && signedOff(incoming())
+        && (incoming().status != 'denied' || str(incoming().denyReason, 1, 500));
+      // A Treasurer: the financial approval, then everything after it. Never on their own request.
+      allow update: if financeManager() && existing().requesterUid != uid()
+        && onlyChanged(['fin', 'lead', 'approvedAmount', 'code', 'boardVote', 'status', 'denyReason', 'deniedBy', 'sentBack',
+                        'reimburse', 'verifiedAt', 'verifiedBy', 'asg', 'paidAt', 'updatedAt'])
+        && incoming().status in ['requested', 'approved', 'denied', 'bought', 'verified', 'submitted', 'paid']
+        && ownSignature('fin') && ownSignature('lead') && signedOff(incoming())
+        && optStr(incoming(), 'boardVote', 200) && optStr(incoming(), 'denyReason', 500) && optStr(incoming(), 'sentBack', 500)
+        && (!('reimburse' in incoming()) || incoming().reimburse == null
+            || (amount(incoming().reimburse) && incoming().reimburse <= incoming().approvedAmount));
+      allow delete: if admin();
+
+      // The receipt photo, shrunk to fit in one document.
+      match /files/{name} {
+        allow read: if active() && (get(purchaseDoc(id)).data.requesterUid == uid() || financeApprover());
+        allow write: if active() && name == 'receipt' && get(purchaseDoc(id)).data.requesterUid == uid()
+          && get(purchaseDoc(id)).data.status in ['approved', 'bought']
+          && incoming().keys().hasOnly(['data', 'at']) && incoming().data is string && incoming().data.size() <= 900000
+          && incoming().data.matches('data:image/jpeg;base64,.*');
+        allow delete: if admin();
+      }
+    }
+
+    // ───────────── workflows: paperwork leads fill in (a fundraiser request…) ─────────────
+    // These can hold the club's account number, so only leads and admins read them.
+    match /workflows/{id} {
+      allow read: if lead();
+      allow create: if lead() && incoming().createdByUid == uid() && incoming().type in ['fundraiser']
+        && str(incoming().title, 1, 120) && incoming().data is map && incoming().data.size() <= 40;
+      allow update: if lead() && incoming().createdByUid == existing().createdByUid && incoming().type == existing().type
+        && str(incoming().title, 1, 120) && incoming().data is map && incoming().data.size() <= 40;
+      allow delete: if lead();
+    }
+
     // ───────────── audit log ─────────────
     match /audit/{id} {
       allow read: if admin();

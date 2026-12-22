@@ -65,6 +65,10 @@ const entries = {
     export { default as Marker } from '@editorjs/marker';
     export { default as Warning } from '@editorjs/warning';
   `,
+  // Fills in the college's PDF forms (portal/js/lib/fundraiser-pdf.js). Loaded only when a form is made.
+  'pdf.js': `
+    export { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+  `,
 };
 
 for (const [name, source] of Object.entries(entries)) {

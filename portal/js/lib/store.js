@@ -30,6 +30,10 @@ const state = {
   presence: [],
   pendingFixes: [],
   pendingMembers: [],
+  finance: { managers: [], approvers: [], boardVoteOver: 500, requisitionUrl: '' }, // who runs Finance (lib/finance.js)
+  financeSaved: false,  // false until someone has picked the Treasurer
+  purchases: [],        // purchases this person may see: their own, or all of them for finance officers
+  purchasesLoaded: false,
   membersCache: null,
   railOpen: false,
   tourAfterSignIn: false,

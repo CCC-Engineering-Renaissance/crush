@@ -2,6 +2,7 @@
 // A space's home also sums up its tasks and its subteam (space-overview.js).
 import { html, useState, useEffect, useRef, useMemo, Icon, Avatar, Modal, openModal, Field, Menu, Loading, Empty, Notice, useAsync, toast, toastError, confirmDialog, EmojiPicker, ItemIcon } from '../lib/ui.js';
 import { useStore, setState, isLead, isAdmin, getState, bump, canSeeSpace, visibleSpaces, groupBySubsidiary, subsidiaryById, subteamById, subteamLabel, treeOf } from '../lib/store.js';
+import { isFinanceApprover } from '../lib/finance.js';
 import { useRoute, href, go } from '../lib/router.js';
 import { relTime, fmtDateTime } from '../lib/time.js';
 import { nest, pathTo, descendants } from '../data/tree.js';
@@ -39,6 +40,8 @@ export function SpacesIndex() {
 }
 
 // ───────── One space ─────────
+// The club's HQ space links to Forms, and its management space to Finance and Workflows. They are matched
+// by name ("hq", "mgmt" or "management") because spaces are made in the portal, not in this code.
 export function SpaceHome({ spaceId }) {
   const { api, profile } = useStore((s) => ({ api: s.api, profile: s.profile }));
   const space = useStore((s) => s.spaces.find((x) => x.id === spaceId));
@@ -68,6 +71,9 @@ export function SpaceHome({ spaceId }) {
       <div class="actions">
         ${editable && html`<button class="btn btn-primary" onClick=${() => openNewPage(space, null)}><${Icon} name="plus" />New page</button>`}
         <a class="btn" href=${href(`/s/${space.id}/board`)}><${Icon} name="board" />Task board</a>
+        ${/hq/i.test(space.name) && html`<a class="btn" href=${href('/forms')}><${Icon} name="receipt" />Forms</a>`}
+        ${/mgmt|management/i.test(space.name) && isFinanceApprover(profile) && html`<a class="btn" href=${href('/finance')}><${Icon} name="wallet" />Finance</a>`}
+        ${/mgmt|management/i.test(space.name) && isLead(profile) && html`<a class="btn" href=${href('/workflows')}><${Icon} name="flow" />Workflows</a>`}
         ${subteamById(space.subteamId) && html`<a class="btn" href=${href(`/s/${space.id}/availability`)}><${Icon} name="clock" />When we’re free</a>`}
         ${isAdmin(profile) && html`<button class="btn" onClick=${() => openSpaceAccess(space)}><${Icon} name="users" />Who can open it</button>`}
         ${isLead(profile) && html`<button class="btn btn-icon" aria-label="Space settings" title="Space settings" onClick=${() => openSpaceSettings(space)}><${Icon} name="sliders" /></button>`}

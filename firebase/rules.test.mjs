@@ -447,3 +447,130 @@ test('the notification key: members read it, nobody writes it from the portal bu
   await assertFails(getDoc(doc(as('pend'), 'config/push')));
   await assertFails(setDoc(doc(as('lead'), 'config/push'), { publicKey: 'B' + 'z'.repeat(86) }));
 });
+
+// ── Finance: "lead" is the Treasurer, "lead2" the other officer who approves ──
+const request = (uid, extra = {}) => ({
+  requesterUid: uid, requesterName: nameOf(uid), item: 'M5 bolt kit', description: 'Frame fasteners', link: '', project: 'crush', team: 'Chassis',
+  estimate: 28.5, agreed: true, status: 'requested', code: null, lead: null, fin: null, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+});
+const sign = (uid) => ({ uid, name: nameOf(uid), at: serverTimestamp() });
+const receipt = (extra = {}) => ({ total: 27.1, date: Timestamp.now(), vendor: 'Home Depot', link: '', photo: false, clubOnly: true, note: '', at: serverTimestamp(), ...extra });
+const setFinance = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/finance'), { managers: ['lead'], approvers: ['lead2'], boardVoteOver: 500 }));
+// A purchase written straight into the database at a given step, signed by lead (Treasurer) and lead2.
+const seedPurchase = (id, uid, extra = {}) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'purchases', id), {
+  ...request(uid), createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+  fin: { uid: 'lead', name: nameOf('lead'), at: Timestamp.now() }, lead: { uid: 'lead2', name: nameOf('lead2'), at: Timestamp.now() },
+  approvedAmount: 30, code: '26FMC001', status: 'approved', ...extra,
+}));
+
+test('purchases: members ask for themselves and see only their own; finance officers see all', async () => {
+  await setFinance();
+  const mine = await assertSucceeds(addDoc(collection(as('mem'), 'purchases'), request('mem')));
+  await assertFails(addDoc(collection(as('mem'), 'purchases'), request('other')));                                  // for someone else
+  await assertFails(addDoc(collection(as('mem'), 'purchases'), request('mem', { status: 'approved' })));             // already approved
+  await assertFails(addDoc(collection(as('mem'), 'purchases'), request('mem', { fin: sign('mem') })));                // signed by themselves
+  await assertFails(addDoc(collection(as('mem'), 'purchases'), request('mem', { estimate: -5 })));
+  await assertFails(addDoc(collection(as('mem'), 'purchases'), request('mem', { agreed: false })));
+  await assertFails(addDoc(collection(as('pend'), 'purchases'), request('pend')));                                  // not let in yet
+  await assertSucceeds(getDoc(doc(as('mem'), 'purchases', mine.id)));
+  await assertFails(getDoc(doc(as('other'), 'purchases', mine.id)));
+  await assertSucceeds(getDocs(query(collection(as('mem'), 'purchases'), where('requesterUid', '==', 'mem'))));
+  await assertFails(getDocs(collection(as('mem'), 'purchases')));                                                   // everyone's
+  for (const officer of ['lead', 'lead2', 'admin']) await assertSucceeds(getDocs(collection(as(officer), 'purchases')));
+  // Before anyone approves, the member can edit or cancel it
+  await assertSucceeds(updateDoc(doc(as('mem'), 'purchases', mine.id), { estimate: 31, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('mem'), 'purchases', mine.id), { approvedAmount: 900 }));
+  await assertSucceeds(updateDoc(doc(as('mem'), 'purchases', mine.id), { status: 'cancelled', updatedAt: serverTimestamp() }));
+});
+
+test('purchases: approved only with two signatures, one a Treasurer, neither the person who asked', async () => {
+  await setFinance();
+  const p = await addDoc(collection(as('mem'), 'purchases'), request('mem'));
+  const ref = (who) => doc(as(who), 'purchases', p.id);
+  await assertFails(updateDoc(ref('mem'), { fin: sign('mem'), approvedAmount: 28.5, code: 'X1', status: 'requested' }));   // their own
+  await assertFails(updateDoc(ref('other'), { lead: sign('other'), status: 'requested' }));                                // not an officer on the list
+  await assertFails(updateDoc(ref('lead2'), { lead: sign('lead2'), status: 'approved' }));                                 // one signature isn't approval
+  await assertFails(updateDoc(ref('lead2'), { fin: sign('lead2'), approvedAmount: 28.5, code: 'X1', status: 'requested' })); // not a Treasurer
+  await assertFails(updateDoc(ref('lead2'), { lead: sign('lead'), status: 'requested' }));                                 // someone else's name
+  await assertFails(updateDoc(ref('lead2'), { lead: { ...sign('lead2'), at: Timestamp.fromMillis(Date.now() - 864e5) }, status: 'requested' })); // backdated
+  await assertSucceeds(updateDoc(ref('lead2'), { lead: sign('lead2'), status: 'requested' }));
+  await assertFails(updateDoc(ref('mem'), { estimate: 500, updatedAt: serverTimestamp() }));                               // no edits once someone signed
+  await assertFails(updateDoc(ref('lead'), { fin: sign('lead'), status: 'approved' }));                                    // no amount or Purchase ID
+  await assertSucceeds(updateDoc(ref('lead'), { fin: sign('lead'), approvedAmount: 28.5, code: '26FMC001', boardVote: null, status: 'approved' }));
+  // The Treasurer's own request: someone else has to sign the financial line
+  const own = await addDoc(collection(as('lead'), 'purchases'), request('lead'));
+  await assertFails(updateDoc(doc(as('lead'), 'purchases', own.id), { fin: sign('lead'), approvedAmount: 28.5, code: 'X2', status: 'requested' }));
+  await assertSucceeds(updateDoc(doc(as('admin'), 'purchases', own.id), { fin: sign('admin'), approvedAmount: 28.5, code: 'X2', status: 'requested' }));
+  await assertFails(updateDoc(doc(as('admin'), 'purchases', own.id), { lead: sign('admin'), status: 'approved' }));        // the same person twice
+  await assertSucceeds(updateDoc(doc(as('lead2'), 'purchases', own.id), { lead: sign('lead2'), status: 'approved' }));
+  // Saying no needs a reason
+  const no = await addDoc(collection(as('other'), 'purchases'), request('other'));
+  await assertFails(updateDoc(doc(as('lead2'), 'purchases', no.id), { status: 'denied', denyReason: '' }));
+  await assertSucceeds(updateDoc(doc(as('lead2'), 'purchases', no.id), { status: 'denied', denyReason: 'We have two already.', deniedBy: nameOf('lead2') }));
+});
+
+test('purchases: the member turns in the receipt and confirms; only a Treasurer does the steps between', async () => {
+  await setFinance();
+  await seedPurchase('p1', 'mem');
+  const ref = (who) => doc(as(who), 'purchases/p1');
+  await assertFails(updateDoc(ref('other'), { receipt: receipt(), status: 'bought', sentBack: null }));                    // not theirs
+  await assertFails(updateDoc(ref('mem'), { receipt: receipt({ total: 0 }), status: 'bought', sentBack: null }));
+  await assertFails(updateDoc(ref('mem'), { receipt: receipt({ link: 'http://example.com/r.pdf' }), status: 'bought', sentBack: null }));
+  await assertFails(updateDoc(ref('mem'), { receipt: receipt(), status: 'verified', sentBack: null }));                    // skipping the check
+  await assertSucceeds(updateDoc(ref('mem'), { receipt: receipt(), status: 'bought', sentBack: null }));
+  await assertFails(updateDoc(ref('mem'), { reimburse: 27.1, status: 'verified' }));                                       // checking their own receipt
+  await assertFails(updateDoc(ref('lead2'), { reimburse: 27.1, status: 'verified' }));                                     // an approver isn't a Treasurer
+  await assertFails(updateDoc(ref('lead'), { reimburse: 45, verifiedAt: serverTimestamp(), verifiedBy: nameOf('lead'), status: 'verified' })); // over what was approved
+  await assertSucceeds(updateDoc(ref('lead'), { reimburse: 27.1, verifiedAt: serverTimestamp(), verifiedBy: nameOf('lead'), status: 'verified' }));
+  await assertSucceeds(updateDoc(ref('lead'), { asg: { at: Timestamp.now(), link: '' }, status: 'submitted' }));
+  await assertFails(updateDoc(ref('mem'), { confirm: { name: nameOf('mem'), at: serverTimestamp() }, status: 'closed' })); // not paid yet
+  await assertFails(updateDoc(ref('mem'), { paidAt: Timestamp.now(), status: 'paid' }));
+  await assertSucceeds(updateDoc(ref('lead'), { paidAt: Timestamp.now(), status: 'paid' }));
+  await assertFails(updateDoc(ref('lead'), { confirm: { name: nameOf('mem'), at: serverTimestamp() }, status: 'closed' })); // signing for the member
+  await assertFails(updateDoc(ref('mem'), { confirm: { name: 'Somebody Else', at: serverTimestamp() }, status: 'closed' }));
+  await assertSucceeds(updateDoc(ref('mem'), { confirm: { name: nameOf('mem'), at: serverTimestamp() }, status: 'closed' }));
+  await assertFails(deleteDoc(ref('lead')));
+  // A Treasurer can't run the later steps on their own purchase
+  await seedPurchase('p2', 'lead', { fin: { uid: 'admin', name: nameOf('admin'), at: Timestamp.now() }, status: 'bought', receipt: { ...receipt(), at: Timestamp.now() } });
+  await assertFails(updateDoc(doc(as('lead'), 'purchases/p2'), { reimburse: 27.1, verifiedAt: serverTimestamp(), verifiedBy: nameOf('lead'), status: 'verified' }));
+  await assertSucceeds(updateDoc(doc(as('admin'), 'purchases/p2'), { reimburse: 27.1, verifiedAt: serverTimestamp(), verifiedBy: nameOf('admin'), status: 'verified' }));
+});
+
+test('receipt photos: the buyer adds one, they and finance officers see it, nobody else', async () => {
+  await setFinance();
+  await seedPurchase('p1', 'mem');
+  const photo = { data: 'data:image/jpeg;base64,' + 'A'.repeat(2000), at: serverTimestamp() };
+  await assertFails(setDoc(doc(as('other'), 'purchases/p1/files/receipt'), photo));
+  await assertFails(setDoc(doc(as('mem'), 'purchases/p1/files/receipt'), { ...photo, data: 'https://example.com/r.jpg' }));
+  await assertFails(setDoc(doc(as('mem'), 'purchases/p1/files/receipt'), { ...photo, data: 'data:image/jpeg;base64,' + 'A'.repeat(900001) }));
+  await assertFails(setDoc(doc(as('mem'), 'purchases/p1/files/other'), photo));
+  await assertSucceeds(setDoc(doc(as('mem'), 'purchases/p1/files/receipt'), photo));
+  for (const who of ['mem', 'lead', 'lead2', 'admin']) await assertSucceeds(getDoc(doc(as(who), 'purchases/p1/files/receipt')));
+  await assertFails(getDoc(doc(as('other'), 'purchases/p1/files/receipt')));
+  // Not before it's approved
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'purchases/p3'), { ...request('mem'), createdAt: Timestamp.now(), updatedAt: Timestamp.now() }));
+  await assertFails(setDoc(doc(as('mem'), 'purchases/p3/files/receipt'), photo));
+});
+
+test('finance lists: without them only admins run Finance, and only admins change them', async () => {
+  const p = await addDoc(collection(as('mem'), 'purchases'), request('mem'));
+  await assertFails(getDocs(collection(as('lead'), 'purchases')));
+  await assertFails(updateDoc(doc(as('lead'), 'purchases', p.id), { lead: sign('lead'), status: 'requested' }));
+  await assertSucceeds(updateDoc(doc(as('admin'), 'purchases', p.id), { fin: sign('admin'), approvedAmount: 28.5, code: 'X1', status: 'requested' }));
+  await assertFails(setDoc(doc(as('lead'), 'config/finance'), { managers: ['lead'], approvers: [] }));
+  await assertSucceeds(setDoc(doc(as('admin'), 'config/finance'), { managers: ['lead'], approvers: ['lead2'] }));
+  await assertSucceeds(getDocs(collection(as('lead'), 'purchases')));
+});
+
+test('workflows: leads and admins only, since a fundraiser request holds the club account number', async () => {
+  const run = (uid) => ({ type: 'fundraiser', title: 'Pie Toss', data: { eventName: 'Pie Toss', account: '123' }, checks: {}, createdByUid: uid, createdByName: nameOf(uid), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  await assertFails(addDoc(collection(as('mem'), 'workflows'), run('mem')));
+  await assertFails(addDoc(collection(as('lead'), 'workflows'), run('lead2')));
+  await assertFails(addDoc(collection(as('lead'), 'workflows'), { ...run('lead'), type: 'payroll' }));
+  const w = await assertSucceeds(addDoc(collection(as('lead'), 'workflows'), run('lead')));
+  await assertFails(getDoc(doc(as('mem'), 'workflows', w.id)));
+  await assertSucceeds(getDocs(collection(as('lead2'), 'workflows')));
+  await assertSucceeds(updateDoc(doc(as('lead2'), 'workflows', w.id), { checks: { flyer: true }, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as('lead2'), 'workflows', w.id), { createdByUid: 'lead2' }));
+  await assertSucceeds(deleteDoc(doc(as('admin'), 'workflows', w.id)));
+});

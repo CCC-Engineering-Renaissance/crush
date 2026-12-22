@@ -35,7 +35,6 @@ export function Contours({ cx = 820, cy = 120, rings = 11, step = 62, labels = f
 
 export function DemoBar() {
   const api = useStore((s) => s.api);
-  const live = useStore((s) => !!s.config?.firebase?.apiKey);
   // The menu always shows the backend's persona. This bar can mount before the demo backend
   // exists, so a copy kept in state would show the first option instead of who you really are.
   const [, rerender] = useState(0);
@@ -49,11 +48,11 @@ export function DemoBar() {
       </select>
     </label>
     <button class="link-btn" onClick=${() => api.reset()}>Reset sample data</button>
-    ${live && html`<button class="link-btn" onClick=${leaveDemo}>Leave the demo</button>`}
+    <button class="link-btn" onClick=${leaveDemo}>Leave the demo</button>
   </aside>`;
 }
 
-// Back to the real portal's sign-in page
+// Back to the real portal's sign-in page (or its "opens soon" page, with no Firebase settings)
 function leaveDemo() {
   try { sessionStorage.removeItem('er-demo'); } catch { /* storage blocked */ }
   location.replace(location.pathname);

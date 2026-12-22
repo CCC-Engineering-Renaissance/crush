@@ -1,6 +1,6 @@
 // Demo backend: the same API as firebase-backend.js, backed by sample data kept in this
 // browser only (localStorage). Used before Firebase is set up, and for trying things safely.
-import { buildSeed, PERSONAS, VISITOR, SPACE_ICONS, demoAvailability } from './demo-seed.js';
+import { buildSeed, PERSONAS, VISITOR, SPACE_ICONS, demoAvailability, demoFinance } from './demo-seed.js';
 import { descendants } from './tree.js';
 
 // Bumped whenever the sample data changes shape, so every browser starts over with the new set.
@@ -20,7 +20,7 @@ const inviteDoc = (inv, me) => ({
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return addAvailability(addIcons(JSON.parse(raw, (k, v) => (typeof v === 'string' && ISO.test(v) ? new Date(v) : v))));
+    if (raw) return addFinance(addAvailability(addIcons(JSON.parse(raw, (k, v) => (typeof v === 'string' && ISO.test(v) ? new Date(v) : v)))));
   } catch { /* storage blocked or corrupt: start fresh */ }
   return null;
 }
@@ -30,6 +30,15 @@ function addAvailability(db) {
   if (!db.availability) db.availability = demoAvailability(Object.keys(db.users || {}));
   return db;
 }
+
+// Sample data saved before Finance existed gets sample purchases and a fundraiser.
+function addFinance(db) {
+  if (!db.purchases) Object.assign(db, demoFinance(), { config: { ...db.config, finance: demoFinance().config.finance } });
+  return db;
+}
+// '@now' anywhere in a change becomes the current time, as the real backend does with the server's clock.
+const stamp = (v) => (v === '@now' ? new Date() : v instanceof Date ? v : Array.isArray(v) ? v.map(stamp)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stamp(x)])) : v);
 
 // Sample data saved before spaces had icons gets them, keeping everything the visitor changed.
 function addIcons(db) {
@@ -295,6 +304,32 @@ export function createDemoBackend() {
     },
     watchDriveActivity: (spaceId, cb) => watch(['driveActivity'], () => { const a = coll('driveActivity')[spaceId]; return a ? { id: spaceId, ...clone(a) } : null; }, cb),
     async getTask(spaceId, id) { await wait(40); return rows('tasks').find((t) => t.id === id && t.spaceId === spaceId) || null; },
+
+    // ── Finance and workflows ──
+    watchFinance: (cb) => watch(['config'], () => one('config', 'finance'), cb),
+    async saveFinance(data) { await wait(); coll('config').finance = { ...coll('config').finance, ...clone(data) }; emit('config'); },
+    watchPurchases: (all, who, cb) => watch(['purchases'], () => rows('purchases').filter((p) => all || p.requesterUid === who).sort((a, b) => b.createdAt - a.createdAt), cb),
+    async createPurchase(data, me) {
+      await wait();
+      const id = uid('pu');
+      put('purchases', id, { ...data, requesterUid: me.uid, requesterName: me.name, status: 'requested', code: null, lead: null, fin: null, createdAt: new Date(), updatedAt: new Date() });
+      emit('purchases');
+      return id;
+    },
+    async updatePurchase(id, change) { await wait(); patch('purchases', id, { ...stamp(change), updatedAt: new Date() }); emit('purchases'); },
+    async saveReceiptPhoto(id, data) { await wait(); put('receiptPhotos', id, { data }); persist(); },
+    async getReceiptPhoto(id) { await wait(60); return coll('receiptPhotos')[id]?.data || null; },
+    watchWorkflows: (cb) => watch(['workflows'], () => rows('workflows').sort((a, b) => b.updatedAt - a.updatedAt), cb),
+    async saveWorkflow(w, me) {
+      await wait();
+      const { id, ...data } = w;
+      const key = id || uid('wf');
+      if (id) patch('workflows', id, { ...data, updatedAt: new Date(), updatedByName: me.name });
+      else put('workflows', key, { ...data, createdByUid: me.uid, createdByName: me.name, updatedByName: me.name, createdAt: new Date(), updatedAt: new Date() });
+      emit('workflows');
+      return key;
+    },
+    async deleteWorkflow(id) { await wait(); delete coll('workflows')[id]; emit('workflows'); },
 
     async log(me, action, summary, target = {}) { put('audit', uid('au'), { at: new Date(), actorUid: me.uid, actorName: me.name, action, summary, targetType: target.type || null, targetId: target.id || null }); persist(); },
     async listAudit() { await wait(); return rows('audit').sort((a, b) => b.at - a.at); },

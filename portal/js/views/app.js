@@ -7,41 +7,36 @@ import { Portal } from './shell.js';
 import { InstallSheet } from './install.js';
 import { TourHost } from './tour.js';
 
-// The demo asks for an access code first. This is the SHA-256 of 'er-demo:' plus the code, so the
-// code isn't written out in the page source. It only keeps casual visitors out: the site is static,
-// so anyone who digs through the code can still get in. To change the code, run
-//   printf 'er-demo:NEWCODE' | shasum -a 256
-// and paste the result here.
-const DEMO_CODE_SHA256 = 'f9ec681812d4eb8ff563223cd58f6581aab3aad359af9b545f5cb72fa71da49e';
-
-async function sha256Hex(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+// The demo (sample data, kept only in the browser) is for building and testing the portal. It opens with
+// ?demo, and only on a development address. On the live site there is no way into it.
+function demoAllowed() {
+  const h = location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h.endsWith('.localhost');
 }
-
-// The right code unlocks the demo until the tab is closed.
-function demoUnlocked() {
-  try { return sessionStorage.getItem('er-demo') === DEMO_CODE_SHA256; } catch { return false; }
+function demoAsked() {
+  if (!demoAllowed()) return false;
+  try { return new URLSearchParams(location.search).has('demo') || sessionStorage.getItem('er-demo') === '1'; } catch { return false; }
 }
-
-// A ?demo link opens straight to the code box.
-function demoLinked() {
-  try { return new URLSearchParams(location.search).has('demo'); } catch { return false; }
+// The demo used to be open on the live site. Clear what it left in a visitor's browser.
+function forgetDemo() {
+  try {
+    sessionStorage.removeItem('er-demo');
+    for (const k of Object.keys(localStorage)) if (k.startsWith('er-portal-demo')) localStorage.removeItem(k);
+  } catch { /* storage blocked: nothing to clear */ }
 }
 
 export function App({ config }) {
   const configured = !!config?.firebase?.apiKey;
-  // Someone who unlocked the demo stays in it until they leave it or close the tab, even once the portal is live.
-  const [mode, setMode] = useState(demoUnlocked() ? 'demo' : configured ? 'firebase' : null);
-  const openDemo = () => {
+  const [mode] = useState(() => {
+    if (!demoAllowed()) forgetDemo();
+    if (!demoAsked()) return configured ? 'firebase' : null;
     try {
-      sessionStorage.setItem('er-demo', DEMO_CODE_SHA256);
-      // Each new demo visit starts as Admin, whoever the visitor picked under "View as" last time.
-      localStorage.removeItem('er-portal-demo-persona');
+      // Each new demo visit starts as Admin, whoever was picked under "View as" last time. It lasts until the tab closes.
+      if (sessionStorage.getItem('er-demo') !== '1') localStorage.removeItem('er-portal-demo-persona');
+      sessionStorage.setItem('er-demo', '1');
     } catch { /* storage blocked: the demo still opens */ }
-    setState({ authUser: undefined, profile: undefined });
-    setMode('demo');
-  };
+    return 'demo';
+  });
   const [bootError, setBootError] = useState(null);
   const { api, authUser, profile } = useStore((s) => ({ api: s.api, authUser: s.authUser, profile: s.profile }));
 
@@ -88,9 +83,9 @@ export function App({ config }) {
       <div class="gate-actions"><button class="btn btn-primary btn-lg" onClick=${() => location.reload()}>Reload the page</button></div>
     </${Gate}>`;
   }
-  else if (!mode) screen = html`<${SetupNotice} ask=${demoLinked()} onDemo=${openDemo} />`;
+  else if (!mode) screen = html`<${SetupNotice} />`;
   else if (!api || authUser === undefined) screen = html`<${Boot} />`;
-  else if (!authUser) screen = html`<${SignIn} onDemo=${mode === 'firebase' ? openDemo : null} />`;
+  else if (!authUser) screen = html`<${SignIn} />`;
   else if (profile === undefined) screen = html`<${Boot} />`;
   else if (profile === null) screen = html`<${Join} />`;
   else if (profile.status === 'pending') screen = html`<${Pending} />`;
@@ -158,58 +153,15 @@ function ShareLink() {
   </div>`;
 }
 
-function SetupNotice({ ask, onDemo }) {
-  const [asking, setAsking] = useState(!!ask);
+function SetupNotice() {
   return html`<${Gate} title="The portal opens soon."
-    lede="Lab hours, the team’s docs, tasks, the calendar and announcements: everything the club runs on, in one place. Until it opens, you can try every screen with sample data. Nothing you do in the demo leaves this browser.">
-    ${asking ? html`<${DemoCodeForm} onDemo=${onDemo} onCancel=${() => setAsking(false)} />`
-    : html`
-      <div class="gate-actions">
-        <button class="btn btn-primary btn-lg" onClick=${() => setAsking(true)}>Try the demo</button>
-        <${EmailOfficers} />
-      </div>`}
+    lede="Lab hours, the team’s docs, tasks, the calendar and announcements: everything the club runs on, in one place. It isn’t open yet. Check back soon, or ask an officer when it will be.">
+    <div class="gate-actions"><${EmailOfficers} primary /></div>
   </${Gate}>`;
 }
 
-// The demo access code box
-function DemoCodeForm({ onDemo, onCancel }) {
-  const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const inputRef = useRef(null);
-  useEffect(() => { inputRef.current?.focus(); }, []);
-  const submit = async (e) => {
-    e.preventDefault();
-    const entered = code.trim();
-    if (!entered) { setError('Enter the demo access code.'); inputRef.current?.focus(); return; }
-    setBusy(true); setError('');
-    let hash = '';
-    try { hash = await sha256Hex('er-demo:' + entered); } catch { /* crypto.subtle only exists on https */ }
-    setBusy(false);
-    if (hash === DEMO_CODE_SHA256) { onDemo(); return; }
-    setError(hash ? 'That code isn’t right. Check it and try again.' : 'The demo only opens over a secure connection. Use the https:// address.');
-    inputRef.current?.select();
-  };
-  return html`
-      <form class="gate-form gate-code" onSubmit=${submit} noValidate>
-        <label class="field" for="demo-code"><span>Demo access code</span>
-          <input id="demo-code" ref=${inputRef} class="input" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="20"
-            value=${code} onInput=${(e) => { setCode(e.target.value); if (error) setError(''); }}
-            aria-invalid=${error ? 'true' : 'false'} aria-describedby=${error ? 'demo-code-error' : undefined} />
-        </label>
-        ${error && html`<p class="form-error" id="demo-code-error" role="alert">${error}</p>`}
-        <div class="gate-actions">
-          <button class="btn btn-primary btn-lg" type="submit" disabled=${busy}>Open the demo</button>
-          <button class="btn btn-lg" type="button" onClick=${onCancel}>Cancel</button>
-        </div>
-      </form>
-      <p class="gate-note">No code? <a href=${'mailto:' + contactEmail()}>Email the officers</a> for one.</p>`;
-}
-
-// onDemo is set on the live portal: visitors can try the demo (with the access code) instead of signing in.
-function SignIn({ onDemo }) {
+function SignIn() {
   const api = useStore((s) => s.api);
-  const [asking, setAsking] = useState(!!onDemo && demoLinked());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const go = async () => {
@@ -220,14 +172,13 @@ function SignIn({ onDemo }) {
   return html`<${Gate} title="Every tool in one place."
     lede="The member portal for Engineering Renaissance and Crush Depth. Clock in from your phone, find the team’s Drive docs and pick up tasks."
     foot=${html`Signing in shares your name, email address and Google profile photo with the portal. It never sees your password. Questions? Email <a href=${'mailto:' + contactEmail()}>${contactEmail()}</a>.`}>
-    ${asking ? html`<${DemoCodeForm} onDemo=${onDemo} onCancel=${() => setAsking(false)} />` : html`
     <div class="gate-actions">
       <button class="btn btn-primary btn-lg" onClick=${go} disabled=${busy} aria-busy=${busy ? 'true' : 'false'}>${busy ? html`<${Spinner} />Signing in…` : 'Sign in with Google'}</button>
-      ${onDemo ? html`<button class="btn btn-lg" onClick=${() => setAsking(true)}>Try the demo</button>` : html`<${EmailOfficers} />`}
+      <${EmailOfficers} />
     </div>
     ${error && html`<p class="form-error" role="alert">${error}</p>`}
     <${ShareLink} />
-    <p class="gate-note">New members: sign in, add your details, and an officer approves your account.${onDemo ? ' Just looking? The demo shows every screen with sample data.' : ''}</p>`}
+    <p class="gate-note">New members: sign in, add your details, and an officer approves your account.</p>
   </${Gate}>`;
 }
 

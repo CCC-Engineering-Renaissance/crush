@@ -18,6 +18,10 @@ import { canInstall, openInstallSheet } from './install.js';
 import { Admin } from './admin.js';
 import { MyAvailability, SpaceAvailability } from './availability.js';
 import { usePushSync } from './notifications.js';
+import { Forms } from './forms.js';
+import { Finance } from './finance.js';
+import { Workflows, FundraiserRequest } from './workflows.js';
+import { DEFAULT_FINANCE, isFinanceApprover, nextStep } from '../lib/finance.js';
 
 const ROLE_LABEL = { admin: 'Admin', lead: 'Lead', member: 'Member' };
 
@@ -45,6 +49,15 @@ export function Portal() {
     return () => offs.forEach((f) => f && f());
   }, [api, profile.uid, lead, admin]);
 
+  // Finance: who runs it, then the purchases this person may see (all of them for those officers, else their own).
+  useEffect(() => api.watchFinance((f) => setState({ financeSaved: !!f, finance: { ...DEFAULT_FINANCE, ...(f || {}) } }), () => {}), [api]);
+  const seesAll = useStore((s) => isFinanceApprover(s.profile, s.finance));
+  useEffect(() => {
+    setState({ purchasesLoaded: false });
+    return api.watchPurchases(seesAll, profile.uid, (list) => setState({ purchases: list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), purchasesLoaded: true }),
+      (e) => { setState({ purchases: [], purchasesLoaded: true }); toastError(e, 'Couldn’t load purchases.'); });
+  }, [api, profile.uid, seesAll]);
+
   // Page outlines and Drive folders, for the spaces this person can open.
   const openable = useStore((s) => visibleSpaces(s).map((sp) => sp.id).join(','));
   useEffect(() => {
@@ -58,7 +71,7 @@ export function Portal() {
   // Close the drawer whenever the route changes.
   useEffect(() => { if (getState().railOpen) setState({ railOpen: false }); window.scrollTo(0, 0); }, [route.path]);
 
-  const [View, props, title] = resolve(route, lead, admin);
+  const [View, props, title] = resolve(route, lead, admin, seesAll);
   // The skip link moves focus without touching the hash, which the router owns.
   const skip = (e) => { e.preventDefault(); document.getElementById('content')?.focus(); };
   return html`<div class="app">
@@ -77,7 +90,7 @@ export function Portal() {
 
 const byOrder = (a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.name).localeCompare(String(b.name));
 
-function resolve(route, lead, admin) {
+function resolve(route, lead, admin, finance) {
   const [a, b, c] = route.parts;
   switch (a) {
     case undefined: return [Home, {}, 'Home'];
@@ -93,6 +106,9 @@ function resolve(route, lead, admin) {
     case 's': return c === 'board' ? [Board, { spaceId: b }, 'Task board']
       : c === 'availability' ? [SpaceAvailability, { spaceId: b }, 'Availability'] : [SpaceHome, { spaceId: b }, 'Space'];
     case 'p': return [PageView, { pageId: b }, 'Page'];
+    case 'forms': return [Forms, {}, 'Forms'];
+    case 'finance': return finance ? [Finance, { tab: b || 'todo' }, 'Finance'] : [Forms, {}, 'Forms'];
+    case 'workflows': return !lead ? [NotFound, {}, 'Not found'] : b === 'fundraiser' ? [FundraiserRequest, { id: c }, 'Fundraiser request'] : [Workflows, {}, 'Workflows'];
     case 'admin': return admin ? [Admin, { tab: b || 'members' }, 'Admin'] : [NotFound, {}, 'Not found'];
     default: return [NotFound, {}, 'Not found'];
   }
@@ -136,6 +152,9 @@ function Rail({ route }) {
   const [open, setOpen] = useState(readOpen);
   const toggle = (id, value) => { const next = { ...open, [id]: value }; setOpen(next); try { localStorage.setItem('er-tree-open', JSON.stringify(next)); } catch { /* ignore */ } };
   const lead = isLead(profile), admin = isAdmin(profile);
+  // Badges: what's waiting on this person in Finance, and on their own purchases in Forms.
+  const finance = useStore((s) => isFinanceApprover(s.profile, s.finance));
+  const todo = useStore((s) => { let mine = 0, officer = 0; for (const p of s.purchases) { const n = nextStep(p, s.profile, s.finance); if (n) n.who === 'you' ? mine++ : officer++; } return { mine, officer }; });
   const groups = groupBySubsidiary(spaces, subsidiaries).filter((g) => g.items.length || (admin && g.sub));
   const rowProps = { route, open, toggle };
 
@@ -150,7 +169,15 @@ function Rail({ route }) {
       <${NavLink} to="/announcements" icon="megaphone" label="Announcements" route=${route} tour="nav-announcements" />
       <${NavLink} to="/tasks" icon="tasks" label="Tasks" route=${route} tour="nav-tasks" />
       <${NavLink} to="/members" icon="users" label="Members" route=${route} tour="nav-members" />
+      <${NavLink} to="/forms" icon="receipt" label="Forms" route=${route} count=${todo.mine} />
     </div>
+    ${(finance || lead) && html`<div class="rail-group">
+      <div class="rail-group-head"><span>Club management</span></div>
+      <div class="nav">
+        ${finance && html`<${NavLink} to="/finance" icon="wallet" label="Finance" route=${route} count=${todo.officer} />`}
+        ${lead && html`<${NavLink} to="/workflows" icon="flow" label="Workflows" route=${route} />`}
+      </div>
+    </div>`}
     <div class="rail-group" data-tour="spaces">
       <div class="rail-group-head"><a href="#/spaces">Spaces</a>
         <button data-tour="search" onClick=${() => setState({ paletteOpen: true })} aria-label="Search pages"><${Icon} name="search" size=${15} /></button></div>

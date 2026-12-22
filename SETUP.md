@@ -8,7 +8,7 @@ Setup takes about 30 minutes and happens once. Do it while signed in to the **cl
 (cccengineeringrenaissance@gmail.com), not a personal one. That way the portal stays with the club
 when officers graduate.
 
-Until step 2 is done, /portal shows a "opens soon" page and a demo with sample data.
+Until step 2 is done, /portal shows an "opens soon" page.
 
 ---
 
@@ -401,6 +401,36 @@ Good to know:
 
 ---
 
+## 11. Finance, Forms and Workflows
+
+Nothing to install. Publish the latest `firebase/firestore.rules` (step 4) and they work.
+
+- **Forms** (everyone): ask to buy something, turn in the receipt, confirm you were paid.
+- **Finance** (Treasurers and the officers who approve): one list of what needs doing, from approval to ASG to paid.
+- **Workflows** (leads and admins): fills in the college's Fundraising Event Request as a PDF and tracks its deadlines.
+
+Until someone is picked, admins act as Treasurer. Open **Finance → Settings** and choose:
+
+- **Treasurers**, who sign the financial approval, check receipts and track ASG.
+- **Officers who can approve**, the Executive Board officers who give the second approval.
+
+A purchase needs both signatures from two different people, and nobody can approve their own. The rules enforce that,
+not just the website.
+
+Things to know:
+
+- Receipt photos are shrunk and kept in the database, so there is no file storage to set up. PDF receipts go in the
+  club Drive and are linked. To keep using your Requisition Google Form for uploads, paste its link in Finance → Settings.
+- The portal never stores student IDs. Keep those on the Reimbursement Ledger, where ASG needs them.
+- **Export** in Finance gives CSV files in the Master Finance sheet's own columns (Purchase App and Reimbursement Ledger).
+  **Totals** shows the Encumbrances and Accrued numbers for MAIN.
+- The club account number typed into a fundraiser request is saved with that request, which only leads and admins can read.
+  It is never in the website's code.
+- If the college changes the Fundraising Event Request, replace `portal/assets/forms/fundraising-event-request.pdf` and
+  update the line positions at the top of `portal/js/lib/fundraiser-pdf.js`.
+
+---
+
 ## How the portal keeps things secure
 
 - **Only approved members see anything.** A new Google account can only ask to join. Until an admin
@@ -473,8 +503,9 @@ Good to know:
 - **No build step.** The portal is plain ES modules (`portal/js`), styled by `portal/app.css`.
   Edit, commit, and GitHub Pages serves it.
 - **Try it locally:** from the repository root run `python3 -m http.server 8000` and open
-  `http://localhost:8000/portal/?demo` for the demo, or fill in `config.js` to use Firebase
-  (`localhost` is an authorized domain by default).
+  `http://localhost:8000/portal/?demo` for the demo (sample data, kept in the browser), or fill in `config.js`
+  to use Firebase (`localhost` is an authorized domain by default). The demo opens only on `localhost`: the live
+  site has no way into it.
 - **Libraries** (Firebase, Preact + htm, DOMPurify, Editor.js) and fonts are bundled into
   `portal/vendor` and `portal/assets/fonts` so the site loads nothing from outside CDNs. To upgrade
   one: `cd portal/tools && npm install && npm run vendor`.

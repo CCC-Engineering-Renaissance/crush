@@ -4,12 +4,12 @@
 // the data stays protected by the Firestore security rules (firebase/firestore.rules) and by
 // restricting the API keys to engineeringrenaissance.org in Google Cloud.
 //
-// While firebase.apiKey is blank, the portal shows a setup notice and a demo with sample data.
+// While firebase.apiKey is blank, the portal shows an "opens soon" page.
 
 export default {
   firebase: {
     // Blank on purpose: the publish workflow (.github/workflows/publish.yml) adds it from the
-    // FIREBASE_API_KEY repository secret. Left blank (on your own computer, say), the portal shows the demo.
+    // FIREBASE_API_KEY repository secret. On your own computer, add ?demo to the address to use sample data.
     apiKey: '',
     authDomain: 'er-portal-19d4a.firebaseapp.com',
     projectId: 'er-portal-19d4a',

@@ -336,11 +336,54 @@ export function buildSeed() {
   };
 
   const availability = demoAvailability(Object.keys(users));
-  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings }, invites, audit, driveActivity, availability };
+  const fin = demoFinance();
+  return { users, subsidiaries, subteams, activities, events, timeEntries, presence, spaces, spaceContent, pages, tasks, announcements, config: { settings, ...fin.config }, invites, audit, driveActivity, availability, purchases: fin.purchases, workflows: fin.workflows };
 }
 
 // Sample weeks: classes on a Monday-Wednesday-Friday or Tuesday-Thursday pattern, free most afternoons and
 // evenings after them, some weekend time. Two members haven't set theirs, so the page shows that case.
+// Sample purchases at every step of the reimbursement process, and one fundraiser request.
+// In the demo, Alex (Admin) is the Treasurer and Priya (Lead) is the other officer who approves.
+export function demoFinance() {
+  const now = new Date();
+  const ago = (days) => new Date(now.getTime() - days * 864e5);
+  const alex = (d) => ({ uid: 'u-alex', name: 'Alex Rivera', at: ago(d) });
+  const priya = (d) => ({ uid: 'u-priya', name: 'Priya Natarajan', at: ago(d) });
+  const who = { sofia: ['u-sofia', 'Sofia Delgado'], jordan: ['u-jordan', 'Jordan Kim'], marcus: ['u-marcus', 'Marcus Lee'], zoe: ['u-zoe', 'Zoe Park'], noah: ['u-noah', 'Noah Patel'], diego: ['u-diego', 'Diego Ramirez'], alex: ['u-alex', 'Alex Rivera'] };
+  const purchases = {};
+  const add = (id, person, project, team, item, why, estimate, days, more = {}) => {
+    purchases[id] = {
+      requesterUid: who[person][0], requesterName: who[person][1], project, team, item, description: why, link: '', estimate, agreed: true,
+      status: 'requested', code: null, lead: null, fin: null, createdAt: ago(days), updatedAt: ago(Math.max(0, days - 1)), ...more,
+    };
+  };
+  add('pu-1', 'sofia', 'crush', 'Chassis', 'M5 stainless bolt and nut kit', 'Frame fasteners for the 2027 chassis. Stainless so they survive the pool.', 28.5, 1);
+  add('pu-2', 'jordan', 'crush', 'Electrical', 'XT60 connectors, 10 pairs', 'Power connectors for the new distribution board.', 16.99, 2, { fin: alex(1), approvedAmount: 16.99, code: '26FME001' });
+  add('pu-3', 'zoe', 'fall', 'Electrical', 'NEMA 17 stepper motors (2)', 'For the fall plotter project.', 61, 6, { status: 'approved', fin: alex(5), lead: priya(5), approvedAmount: 61, code: '26FFE001' });
+  add('pu-4', 'sofia', 'crush', 'Chassis', 'Marine epoxy, 2 tubes', 'Sealing the cable penetrators.', 21, 9, { status: 'bought', fin: alex(8), lead: priya(8), approvedAmount: 21, code: '26FMC001',
+    receipt: { total: 19.46, date: ago(4), vendor: 'Home Depot', link: '', photo: false, clubOnly: true, note: '', at: ago(3) } });
+  add('pu-5', 'noah', 'prosthetic', 'Mechanical', 'TPU filament, 1 kg', 'Flexible finger pads for the hand prototype.', 34, 14, { status: 'verified', fin: alex(13), lead: priya(12), approvedAmount: 34, code: '26FPM001',
+    receipt: { total: 33.12, date: ago(10), vendor: 'Amazon', link: '', photo: false, clubOnly: true, note: '', at: ago(9) }, reimburse: 33.12, verifiedAt: ago(8) });
+  add('pu-6', 'marcus', 'crush', 'Chassis', 'Acrylic tube, 4 in', 'Housing for the electronics.', 215, 30, { status: 'submitted', fin: alex(29), lead: priya(28), approvedAmount: 215, code: '26FMC002',
+    receipt: { total: 213.46, date: ago(24), vendor: 'Precision Plastics', link: '', photo: false, clubOnly: true, note: '', at: ago(23) }, reimburse: 213.46, verifiedAt: ago(22), asg: { at: ago(18), link: '' } });
+  add('pu-7', 'diego', 'crush', 'Float', 'Bar02 pressure sensor', 'Depth sensing for the float.', 80, 44, { status: 'paid', fin: alex(43), lead: priya(43), approvedAmount: 80, code: '26FMF001',
+    receipt: { total: 80, date: ago(40), vendor: 'Blue Robotics', link: '', photo: false, clubOnly: true, note: '', at: ago(39) }, reimburse: 80, verifiedAt: ago(38), asg: { at: ago(35), link: '' }, paidAt: ago(3) });
+  add('pu-8', 'jordan', 'crush', 'Electrical', '8 AWG silicone wire', 'Main power run from the tether.', 28.12, 70, { status: 'closed', fin: alex(69), lead: priya(69), approvedAmount: 28.12, code: '26SME001',
+    receipt: { total: 28.12, date: ago(66), vendor: 'Amazon', link: '', photo: false, clubOnly: true, note: '', at: ago(65) }, reimburse: 28.12, verifiedAt: ago(64), asg: { at: ago(60), link: '' }, paidAt: ago(40), confirm: { name: 'Jordan Kim', at: ago(38) } });
+  add('pu-9', 'zoe', 'fall', 'Electrical', 'Oscilloscope probe set', 'Nice to have for debugging.', 140, 20, { status: 'denied', denyReason: 'The lab already has two sets. Ask Priya where they are kept.', deniedBy: 'Alex Rivera' });
+  add('pu-10', 'alex', 'operational', '', 'Club website subscription', 'Monthly charge for the club website.', 50, 3);
+  const workflows = {
+    'wf-1': {
+      type: 'fundraiser', title: 'Pi Day Pie Toss', createdByUid: 'u-alex', createdByName: 'Alex Rivera', updatedByName: 'Alex Rivera', createdAt: ago(2), updatedAt: ago(2),
+      data: { submittedBy: 'Alex Rivera', ext: '', org: 'Engineering Renaissance Club', eventName: 'Pi Day Pie Toss', purpose: 'Throwing pies at club officers to raise money for the competition team', items: 'Whipped cream pie plates',
+        date: new Date(now.getTime() + 45 * 864e5).toISOString().slice(0, 10), endDate: '', from: '11:00', to: '14:00', location: 'Clovis Community College, AC1 courtyard', attendance: '150', fee: '$0',
+        personInCharge: 'Alex Rivera', department: 'Engineering', phone: '', account: '', foundation: '', advisor: '', goal: '300' },
+      checks: { facilities: true, flyer: false, revenue: false },
+    },
+  };
+  return { purchases, workflows, config: { finance: { managers: ['u-alex'], approvers: ['u-priya'], boardVoteOver: 500, requisitionUrl: '' } } };
+}
+
 export function demoAvailability(uids) {
   const r = rng(20261201);
   const out = {};

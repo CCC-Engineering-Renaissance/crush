@@ -28,6 +28,9 @@ const inviteDoc = (inv, me) => ({
   invitedBy: me.uid, invitedByName: me.name, createdAt: serverTimestamp(),
 });
 const list = (qs) => qs.docs.map(fromSnap);
+// '@now' anywhere in a change becomes the server's clock, so nobody can backdate an approval.
+const stamp = (v) => (v === '@now' ? serverTimestamp() : Array.isArray(v) ? v.map(stamp)
+  : v && typeof v === 'object' && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stamp(x)])) : v);
 
 export function createFirebaseBackend(config) {
   const app = fb.initializeApp(config.firebase);
@@ -268,6 +271,35 @@ export function createFirebaseBackend(config) {
       });
     },
     deleteAnnouncement: (id) => deleteDoc(ref('announcements', id)),
+
+    // ── Finance (lib/finance.js): purchases, receipts, and who runs them ──
+    watchFinance: (cb, onErr) => watch(ref('config', 'finance'), cb, onErr, true),
+    saveFinance: (data) => setDoc(ref('config', 'finance'), data, { merge: true }),
+    // Officers on the finance lists see every purchase; everyone else sees their own.
+    watchPurchases: (all, uid, cb, onErr) => watch(all
+      ? query(col('purchases'), orderBy('createdAt', 'desc'), limit(600))
+      : query(col('purchases'), where('requesterUid', '==', uid)), cb, onErr),
+    async createPurchase(data, me) {
+      const r = await addDoc(col('purchases'), {
+        ...data, requesterUid: me.uid, requesterName: me.name, status: 'requested', code: null, lead: null, fin: null,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      return r.id;
+    },
+    updatePurchase: (id, change) => updateDoc(ref('purchases', id), { ...stamp(change), updatedAt: serverTimestamp() }),
+    // The receipt photo sits in its own document so lists of purchases stay small.
+    saveReceiptPhoto: (id, data) => setDoc(doc(db, 'purchases', id, 'files', 'receipt'), { data, at: serverTimestamp() }),
+    async getReceiptPhoto(id) { const s = await getDoc(doc(db, 'purchases', id, 'files', 'receipt')); return s.exists() ? s.data().data : null; },
+
+    // ── Workflows (views/workflows.js): paperwork leads fill in, like a fundraiser request ──
+    watchWorkflows: (cb, onErr) => watch(query(col('workflows'), orderBy('updatedAt', 'desc'), limit(100)), cb, onErr),
+    async saveWorkflow(w, me) {
+      const { id, ...data } = w;
+      if (id) { await updateDoc(ref('workflows', id), { ...data, updatedAt: serverTimestamp(), updatedByName: me.name }); return id; }
+      const r = await addDoc(col('workflows'), { ...data, createdByUid: me.uid, createdByName: me.name, updatedByName: me.name, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      return r.id;
+    },
+    deleteWorkflow: (id) => deleteDoc(ref('workflows', id)),
 
     // ── Spaces ──
     // spaces/{id} holds the name, group and who can open it; spaceContent/{id} holds the page
